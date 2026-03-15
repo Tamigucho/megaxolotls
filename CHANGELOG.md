@@ -22,6 +22,9 @@
   - Expanded from fixed-18 scope to include full Pokémon base roster + custom Petmals types
   - Added missing Pokémon types plus custom additions (Paper/Borracha/Soap/Salt/Sugar) with visual metadata
   - Keeps a complete square effectiveness matrix for all supported types
+  - Sand and Earth are now modeled as Ground subtypes for fallback effectiveness
+  - Glass now mirrors Sand's Electric resistance behavior
+  - Added contextual effectiveness helper for external-attack vs bodily-defense interactions
 
 ---
 

@@ -46,6 +46,8 @@ export interface ElementalTypeInfo {
   name: string;
   emoji: string;
   category: ElementalCategory;
+  /** Optional parent type (e.g. sand/earth are ground subtypes). */
+  subtypeOf?: ElementalType18;
   color: string;
   bgColor: string;
   hex: string;
@@ -243,6 +245,7 @@ export const ELEMENTAL_TYPES_18: Record<ElementalType18, ElementalTypeInfo> = {
     name: "Sand",
     emoji: "🏜️",
     category: "custom",
+    subtypeOf: "ground",
     color: "text-yellow-600",
     bgColor: "bg-yellow-600/30 border-yellow-500",
     hex: "#ca8a04",
@@ -251,6 +254,7 @@ export const ELEMENTAL_TYPES_18: Record<ElementalType18, ElementalTypeInfo> = {
     name: "Earth",
     emoji: "🌍",
     category: "custom",
+    subtypeOf: "ground",
     color: "text-green-700",
     bgColor: "bg-green-700/30 border-green-600",
     hex: "#15803d",
@@ -327,6 +331,9 @@ export const TYPE_MATCHUPS_18: Record<
     grass: 0.5,
     dragon: 0.5,
     ground: 0,
+    sand: 0,
+    earth: 0,
+    glass: 0,
     soap: 2,
   }),
   grass: withOverrides({
@@ -509,7 +516,61 @@ export function getTypeEffectiveness(
   attackerType: ElementalType18,
   defenderType: ElementalType18
 ): number {
-  return TYPE_MATCHUPS_18[attackerType]?.[defenderType] ?? 1;
+  const normalizedAttacker =
+    getTypeInfo(attackerType).subtypeOf ?? attackerType;
+  const normalizedDefender =
+    getTypeInfo(defenderType).subtypeOf ?? defenderType;
+
+  const exact = TYPE_MATCHUPS_18[attackerType]?.[defenderType];
+  if (exact !== undefined) {
+    return exact;
+  }
+
+  const normalized =
+    TYPE_MATCHUPS_18[normalizedAttacker]?.[normalizedDefender] ?? 1;
+  return normalized;
+}
+
+export interface BattleTypeContext {
+  attackType: ElementalType18;
+  /** Attack from emitted element (projectile/aura/spell). */
+  attackerExternalType?: ElementalType18;
+  /** Attack from bodily contact (bite/claw/skin). */
+  attackerBodilyType?: ElementalType18;
+  /** Defender outer/skin element. */
+  defenderBodilyType?: ElementalType18;
+  /** Defender active aura/shield element. */
+  defenderExternalType?: ElementalType18;
+}
+
+/**
+ * Context-aware effectiveness: supports external vs bodily interactions.
+ * Returns multiplicative result (e.g. 2 * 0.5 = 1).
+ */
+export function getContextualTypeEffectiveness({
+  attackType,
+  attackerExternalType,
+  attackerBodilyType,
+  defenderBodilyType,
+  defenderExternalType,
+}: BattleTypeContext): number {
+  let multiplier = 1;
+
+  if (defenderBodilyType) {
+    multiplier *= getTypeEffectiveness(attackType, defenderBodilyType);
+  }
+  if (defenderExternalType) {
+    multiplier *= getTypeEffectiveness(attackType, defenderExternalType);
+  }
+
+  if (attackerExternalType && attackerExternalType === attackType) {
+    multiplier *= 1.1;
+  }
+  if (attackerBodilyType && attackerBodilyType === attackType) {
+    multiplier *= 1.1;
+  }
+
+  return multiplier;
 }
 
 export function getTypesByCategory(
