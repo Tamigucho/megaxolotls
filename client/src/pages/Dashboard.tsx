@@ -65,68 +65,90 @@ export default function Dashboard() {
     },
   };
 
-  const menuItems = [
+  const menuItems: Array<{
+    icon: React.ComponentType<{ className?: string }>;
+    label: string;
+    color: string;
+    path: string;
+    integration: "onchain" | "hybrid" | "demo";
+  }> = [
     {
       icon: Users,
       label: "Pets",
       color: "from-neon-pink to-purple-500",
       path: "/pets",
+      integration: "hybrid",
     },
     {
       icon: Users,
       label: "Teams",
       color: "from-neon-cyan to-blue-500",
       path: "/teams",
+      integration: "onchain",
     },
     {
       icon: Backpack,
       label: "Bag",
       color: "from-yellow-400 to-orange-500",
       path: "/bag",
+      integration: "onchain",
     },
     {
       icon: Swords,
       label: "Stadium",
       color: "from-red-500 to-pink-500",
       path: "/stadium",
+      integration: "demo",
     },
     {
       icon: Heart,
       label: "Care",
       color: "from-green-400 to-emerald-500",
       path: "/care",
+      integration: "hybrid",
     },
     {
       icon: Egg,
       label: "Breed",
       color: "from-purple-400 to-indigo-500",
       path: "/breed",
+      integration: "onchain",
     },
     {
       icon: ShoppingBag,
       label: "Shop",
       color: "from-blue-400 to-cyan-500",
       path: "/shop",
+      integration: "hybrid",
     },
     {
       icon: Trophy,
-      label: "Ranking",
+      label: "Leaderboard",
       color: "from-yellow-500 to-amber-500",
-      path: "/ranking",
+      path: "/stadium",
+      integration: "demo",
     },
     {
       icon: BookOpen,
       label: "Changelog",
       color: "from-pink-400 to-rose-500",
       path: "/changelog",
+      integration: "demo",
     },
     {
       icon: BookOpen,
       label: "Contracts",
       color: "from-cyan-400 to-indigo-500",
       path: "/contracts",
+      integration: "onchain",
     },
   ];
+
+  const integrationLabel = (type: "onchain" | "hybrid" | "demo") => {
+    if (type === "onchain") return "On-chain";
+    if (type === "hybrid") return "Hybrid";
+    return "Demo/Mock";
+  };
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950">
@@ -300,6 +322,9 @@ export default function Dashboard() {
                   </div>
                   <span className="text-sm font-bold text-gray-300 group-hover:text-neon-cyan transition-colors">
                     {item.label}
+                  </span>
+                  <span className="text-[10px] text-gray-500">
+                    {integrationLabel(item.integration)}
                   </span>
                 </motion.button>
               );

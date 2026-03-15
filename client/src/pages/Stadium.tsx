@@ -179,6 +179,18 @@ export default function Stadium() {
           </div>
         </div>
 
+        <div className="rounded-lg border border-yellow-400/30 bg-yellow-500/10 p-4 mb-6">
+          <p className="text-sm text-yellow-200 font-semibold mb-1">
+            Contract Conformance Status
+          </p>
+          <p className="text-xs text-yellow-100/80">
+            Esta tela de Stadium ainda é demo/mock para matchmaking, rating e
+            histórico. Os fluxos on-chain ativos hoje estão nos contratos
+            AxolotlNFT, AttacksDex e AxolotlDex (veja a tela /contracts para os
+            exemplos de integração).
+          </p>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="rounded-lg border border-neon-cyan/20 bg-black/40 p-4">
             <h2 className="font-bold text-neon-cyan mb-3 flex items-center gap-2">

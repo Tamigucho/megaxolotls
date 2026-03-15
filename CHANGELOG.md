@@ -34,6 +34,8 @@
   - Added new `AxolotlDex` contract for admin-managed DNA/general attribute templates
   - AxolotlNFT now lazily applies new DNA attributes on battle/breeding/sale/wild touchpoints
   - Added `/contracts` UI playground with function-by-function examples for all core smart-contract admin/ops flows
+  - Dashboard menu now marks each page as On-chain/Hybrid/Demo to keep UI expectations aligned with current contracts
+  - Stadium page now explicitly flags current matchmaking/rating/history as demo/mock and points to contract-backed flows
 
 ---
 
