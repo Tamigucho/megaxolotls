@@ -28,6 +28,8 @@
   - Smart-contract DNA now stores per-evolution type loadouts (bodily + external)
   - Evolution stage can change creature type configuration on-chain
   - Added learnable-attack registry with stage/type gating and per-pet learned move tracking
+  - Added new `AttacksDex` contract as centralized attack registry for reliability and inter-contract reuse
+  - `AxolotlNFT` now integrates with external `AttacksDex` (safer separation of concerns than in-contract attack tables)
 
 ---
 

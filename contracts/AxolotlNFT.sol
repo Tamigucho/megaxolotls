@@ -7,6 +7,53 @@ import "@openzeppelin/contracts/token/ERC721/extensions/ERC721Burnable.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/Counters.sol";
 
+interface IAttacksDex {
+    enum MorphStage {
+        AXOLOL,
+        AXOLUMP,
+        AXOLOOT
+    }
+
+    enum ElementType {
+        NORMAL,
+        FIRE,
+        WATER,
+        ELECTRIC,
+        GRASS,
+        ICE,
+        FIGHTING,
+        POISON,
+        GROUND,
+        FLYING,
+        PSYCHIC,
+        BUG,
+        ROCK,
+        GHOST,
+        DRAGON,
+        DARK,
+        STEEL,
+        FAIRY,
+        PAPER,
+        RUBBER,
+        SOAP,
+        SALT,
+        SUGAR,
+        SAND,
+        EARTH,
+        GLASS,
+        SHADOW
+    }
+
+    function canLearnAttack(
+        uint256 attackId,
+        MorphStage currentMorphStage,
+        ElementType bodilyType,
+        ElementType externalType
+    ) external view returns (bool);
+
+    function getAttackName(uint256 attackId) external view returns (string memory);
+}
+
 /**
  * @title AxolotlNFT
  * @dev ERC-721 NFT contract for Megaxolotls game
@@ -78,15 +125,6 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         ElementType externalType;
     }
 
-    struct AttackData {
-        string name;
-        ElementType attackType;
-        MorphStage minMorphStage;
-        bool active;
-        bool restrictBodilyTypes;
-        bool restrictExternalTypes;
-    }
-
     // Pet metadata structure
     struct PetMetadata {
         string name;
@@ -109,11 +147,8 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
     // Evolution DNA configuration (tokenId => morphStage => loadout)
     mapping(uint256 => mapping(MorphStage => TypeLoadout)) private evolutionTypeDNA;
 
-    // Learnable attack registry
-    uint256 public attackCounter;
-    mapping(uint256 => AttackData) public attackRegistry;
-    mapping(uint256 => mapping(ElementType => bool)) public attackAllowedBodilyType;
-    mapping(uint256 => mapping(ElementType => bool)) public attackAllowedExternalType;
+    // External attacks registry (AttacksDex)
+    address public attacksDex;
 
     // Learned attacks by pet
     mapping(uint256 => mapping(uint256 => bool)) public hasLearnedAttack;
@@ -152,18 +187,13 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         ElementType externalType
     );
 
-    event AttackRegistered(
-        uint256 indexed attackId,
-        string name,
-        ElementType attackType,
-        MorphStage minMorphStage
-    );
-
     event AttackLearned(
         uint256 indexed tokenId,
         uint256 indexed attackId,
         string attackName
     );
+
+    event AttacksDexUpdated(address indexed oldDex, address indexed newDex);
 
     constructor() ERC721("MegaxolotlsNFT", "AXOLOTL") {}
 
@@ -563,44 +593,11 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         return evolutionTypeDNA[tokenId][stage];
     }
 
-    /**
-     * @dev Register an attack template.
-     * If allowed type arrays are empty, no type restriction is enforced for that dimension.
-     */
-    function registerAttack(
-        string memory name,
-        ElementType attackType,
-        MorphStage minMorphStage,
-        ElementType[] memory allowedBodilyTypes,
-        ElementType[] memory allowedExternalTypes
-    ) public onlyOwner returns (uint256 attackId) {
-        require(bytes(name).length > 0, "Name required");
-
-        attackId = attackCounter;
-        attackCounter++;
-
-        attackRegistry[attackId] = AttackData({
-            name: name,
-            attackType: attackType,
-            minMorphStage: minMorphStage,
-            active: true,
-            restrictBodilyTypes: allowedBodilyTypes.length > 0,
-            restrictExternalTypes: allowedExternalTypes.length > 0
-        });
-
-        for (uint256 i = 0; i < allowedBodilyTypes.length; i++) {
-            attackAllowedBodilyType[attackId][allowedBodilyTypes[i]] = true;
-        }
-        for (uint256 i = 0; i < allowedExternalTypes.length; i++) {
-            attackAllowedExternalType[attackId][allowedExternalTypes[i]] = true;
-        }
-
-        emit AttackRegistered(attackId, name, attackType, minMorphStage);
-    }
-
-    function setAttackActive(uint256 attackId, bool active) public onlyOwner {
-        require(attackId < attackCounter, "Attack does not exist");
-        attackRegistry[attackId].active = active;
+    function setAttacksDex(address newDex) public onlyOwner {
+        require(newDex != address(0), "Invalid dex address");
+        address oldDex = attacksDex;
+        attacksDex = newDex;
+        emit AttacksDexUpdated(oldDex, newDex);
     }
 
     function canLearnAttack(uint256 tokenId, uint256 attackId)
@@ -609,35 +606,15 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         returns (bool)
     {
         require(_exists(tokenId), "Token does not exist");
-        require(attackId < attackCounter, "Attack does not exist");
-
-        AttackData memory attackData = attackRegistry[attackId];
-        if (!attackData.active) {
-            return false;
-        }
-
-        MorphStage stage = petMetadata[tokenId].morphStage;
-        if (uint8(stage) < uint8(attackData.minMorphStage)) {
-            return false;
-        }
+        require(attacksDex != address(0), "AttacksDex not configured");
 
         TypeLoadout memory loadout = getCurrentTypeLoadout(tokenId);
-
-        if (
-            attackData.restrictBodilyTypes &&
-            !attackAllowedBodilyType[attackId][loadout.bodilyType]
-        ) {
-            return false;
-        }
-
-        if (
-            attackData.restrictExternalTypes &&
-            !attackAllowedExternalType[attackId][loadout.externalType]
-        ) {
-            return false;
-        }
-
-        return true;
+        return IAttacksDex(attacksDex).canLearnAttack(
+            attackId,
+            _toDexMorphStage(petMetadata[tokenId].morphStage),
+            _toDexElementType(loadout.bodilyType),
+            _toDexElementType(loadout.externalType)
+        );
     }
 
     function learnAttack(uint256 tokenId, uint256 attackId) public {
@@ -649,7 +626,8 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         hasLearnedAttack[tokenId][attackId] = true;
         learnedAttackIds[tokenId].push(attackId);
 
-        emit AttackLearned(tokenId, attackId, attackRegistry[attackId].name);
+        string memory attackName = IAttacksDex(attacksDex).getAttackName(attackId);
+        emit AttackLearned(tokenId, attackId, attackName);
     }
 
     function getLearnedAttacks(uint256 tokenId)
@@ -711,6 +689,22 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
             getApproved(tokenId) == caller ||
             isApprovedForAll(tokenOwner, caller)
         );
+    }
+
+    function _toDexMorphStage(MorphStage stage)
+        internal
+        pure
+        returns (IAttacksDex.MorphStage)
+    {
+        return IAttacksDex.MorphStage(uint8(stage));
+    }
+
+    function _toDexElementType(ElementType element)
+        internal
+        pure
+        returns (IAttacksDex.ElementType)
+    {
+        return IAttacksDex.ElementType(uint8(element));
     }
 
     function _exists(uint256 tokenId) internal view returns (bool) {
