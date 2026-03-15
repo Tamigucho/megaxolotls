@@ -1,6 +1,6 @@
 # Megaxolotls - Changelog
 
-## [Unreleased] - 2026-03-14 - Stadium, Battle FX Integration & Elemental Expansion
+## [Unreleased] - 2026-03-14 - Stadium, Battle FX Integration & Expanded Elemental Roster
 
 ### Added
 
@@ -18,10 +18,10 @@
   - Critical-hit popups triggered for high-damage turns
   - Particle type mapping now accepts the full 18-type model and gracefully falls back to Shadow
 
-- **18-Type Elemental System Completeness**
-  - Completed to full 18 elemental types grouped into Chemical/Physical/Additional
-  - Added missing types and metadata fields (including Soap/Sabão + Normal, with hex color for visual FX)
-  - Reworked effectiveness chart generation to guarantee a complete 18x18 matchup table
+- **Expanded Elemental System (beyond 18)**
+  - Expanded from fixed-18 scope to include full Pokémon base roster + custom Petmals types
+  - Added missing Pokémon types plus custom additions (Paper/Borracha/Soap/Salt/Sugar) with visual metadata
+  - Keeps a complete square effectiveness matrix for all supported types
 
 ---
 
