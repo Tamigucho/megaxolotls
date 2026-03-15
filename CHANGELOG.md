@@ -1,8 +1,48 @@
 # Megaxolotls - Changelog
 
+## [Unreleased] - 2026-03-14 - Stadium, Battle FX Integration & Expanded Elemental Roster
+
+### Added
+
+- **Stadium Screen** (`/stadium`)
+  - Ranked/Casual matchmaking entrypoint
+  - ELO/rating card with rank tiers
+  - Battle history list with rating deltas
+  - Leaderboard with top players and streak display
+
+### Improved
+
+- **Battle Arena Effects Integration**
+  - Particle effects now anchor to arena coordinates instead of raw viewport ratios
+  - Damage popups use dynamic type-based colors
+  - Critical-hit popups triggered for high-damage turns
+  - Particle type mapping now accepts the full 18-type model and gracefully falls back to Shadow
+
+- **Expanded Elemental System (beyond 18)**
+  - Expanded from fixed-18 scope to include full Pokémon base roster + custom Petmals types
+  - Added missing Pokémon types plus custom additions (Paper/Borracha/Soap/Salt/Sugar) with visual metadata
+  - Keeps a complete square effectiveness matrix for all supported types
+  - Sand and Earth are now modeled as Ground subtypes for fallback effectiveness
+  - Glass now mirrors Sand's Electric resistance behavior
+  - Added contextual effectiveness helper for external-attack vs bodily-defense interactions
+  - Smart-contract DNA now stores per-evolution type loadouts (bodily + external)
+  - Evolution stage can change creature type configuration on-chain
+  - Added learnable-attack registry with stage/type gating and per-pet learned move tracking
+  - Added new `AttacksDex` contract as centralized attack registry for reliability and inter-contract reuse
+  - `AxolotlNFT` now integrates with external `AttacksDex` (safer separation of concerns than in-contract attack tables)
+  - Stadium ranked queue now cancels pending ELO timer when toggled off/unmounted
+  - Added new `AxolotlDex` contract for admin-managed DNA/general attribute templates
+  - AxolotlNFT now lazily applies new DNA attributes on battle/breeding/sale/wild touchpoints
+  - Added `/contracts` UI playground with function-by-function examples for all core smart-contract admin/ops flows
+  - Dashboard menu now marks each page as On-chain/Hybrid/Demo to keep UI expectations aligned with current contracts
+  - Stadium page now explicitly flags current matchmaking/rating/history as demo/mock and points to contract-backed flows
+
+---
+
 ## [d8e4326] - 2026-03-08 - Elemental Types Display in Battle Arena
 
 ### Added
+
 - **Elemental Type Display**
   - Type badges for each Axolotl in battle (💧 Water, 🔥 Fire)
   - Attack type display on move buttons
@@ -10,6 +50,7 @@
   - 6 elemental types with emoji and colors
 
 ### Modified
+
 - `BattleArena.tsx`: Added type badges for player and enemy
 - `shared/types.ts`: Added `elementalType` field to Move interface
 - Move buttons now display attack type
@@ -19,6 +60,7 @@
 ## [bc174fa] - 2026-03-08 - Breeding Contract Integration
 
 ### Added
+
 - **Breeding Smart Contract Functions**
   - `breedAxolotls()` function in AxolotlNFT contract
   - On-chain validation of breeding requirements
@@ -41,6 +83,7 @@
 ## [629aaef] - 2026-03-07 - Type Matching System & Changelog
 
 ### Added
+
 - **Type Matching System**
   - 6 elemental types: Water, Fire, Grass, Electric, Ice, Normal
   - Type effectiveness matrix (2x/0.5x/1x damage)
@@ -61,6 +104,7 @@
 ## [d6d300e] - 2026-03-07 - Breeding System with Mendelian Genetics
 
 ### Added
+
 - **Breeding System**
   - `useBreedingLogic` hook with trait inheritance
   - Mendelian genetics (dominant/recessive traits)
@@ -88,6 +132,7 @@
 ## [3ac8675] - 2026-03-07 - Shop Screen & Item Store
 
 ### Added
+
 - **Shop Screen** (`/shop`)
   - Grid of 10 purchasable items
   - 3 item categories: consumable, equipment, axolotl (future)
@@ -106,6 +151,7 @@
 ## [89835a8] - 2026-03-07 - Teams, Bag & Smart Contracts
 
 ### Added
+
 - **3 Smart Contracts**
   - `PetTeams.sol` (ERC-721): Team management and composition
   - `PetItemsDex.sol`: Registry of available items
@@ -133,6 +179,7 @@
 ## [579f49d] - 2026-03-07 - Care Room Environments & Actions
 
 ### Added
+
 - **Room Environments**
   - 6 unique room backgrounds with transitions
   - Hall (purple), Bedroom (blue), Cozy (orange), Medsroom (green), Playroom (pink), Breedroom (yellow)
@@ -155,6 +202,7 @@
 ## [c9a7d71] - 2026-03-07 - Care Room Selector
 
 ### Added
+
 - **Room Navigation**
   - 6 rooms with emoji and colors
   - Left/right arrow navigation
@@ -167,6 +215,7 @@
 ## [a12f2f3] - 2026-03-05 - Nested Button Fix
 
 ### Fixed
+
 - Removed nested `<button>` elements in Pets.tsx
 - Changed `motion.button` to `motion.div` for pet cards
 - Maintained interactivity with onClick handlers
@@ -176,6 +225,7 @@
 ## [2387da0] - 2026-03-05 - XP System & Pet Persistence
 
 ### Added
+
 - **XP System**
   - `useXPSystem` hook for XP and level management
   - `useContractXP` hook for Web3 interaction (mock)
@@ -198,6 +248,7 @@
 ## [7f9d422] - 2026-03-05 - App-Style Redesign
 
 ### Added
+
 - **DemoHub Redesign**
   - App menu screen style (less marketing, more app)
   - 3 feature cards: Battle Arena, Care Rooms, Pet Gallery
@@ -215,6 +266,7 @@
 ## [a59bb05] - 2026-03-05 - Web3 Token Balance Integration
 
 ### Added
+
 - **Web3 Hooks**
   - `useTokenBalance`: Generic token balance hook
   - `useLIPBalance`: LIP token balance
@@ -231,6 +283,7 @@
 ## [48a9713] - 2026-03-04 - setState During Render Fix
 
 ### Fixed
+
 - Moved redirect logic from render to useEffect in Dashboard
 - Resolved "Cannot update a component (Route) while rendering a different component (Dashboard)" error
 - Added proper dependency array to useEffect
@@ -240,6 +293,7 @@
 ## [292022d] - 2026-03-04 - DemoHub Navigation
 
 ### Added
+
 - **DemoHub Page** (`/demo-hub`)
   - Navigation hub for demo features
   - Battle Arena, Care Rooms, Pet Gallery buttons
@@ -255,6 +309,7 @@
 ## [c4471bf] - 2026-03-04 - Battle & Care Buttons
 
 ### Added
+
 - Battle and Care buttons added to Home landing page
 - Animated buttons with Framer Motion
 - Neon color scheme integration
@@ -264,6 +319,7 @@
 ## [810e58a] - 2026-03-04 - Care Rooms System
 
 ### Added
+
 - **Care Rooms** (`/care`)
   - 6 rooms: Hall, Bedroom, Cozy, Medsroom, Playroom, Breedroom
   - Room selector with navigation
@@ -282,6 +338,7 @@
 ## [fe8e557] - 2026-03-04 - Pets Gallery Page
 
 ### Added
+
 - **Pets Gallery** (`/pets`)
   - Display of owned Axolotls
   - Filters: rarity, species
@@ -298,6 +355,7 @@
 ## [58ed72c] - 2026-03-03 - Changelog & Settings
 
 ### Added
+
 - **Changelog Page** (`/changelog`)
   - Git commit history display
   - Mock data with 20 commits
@@ -317,6 +375,7 @@
 ## [ec5b3b8] - 2026-03-03 - Draw Condition & Pet Images
 
 ### Fixed
+
 - Draw condition now shows 🤝 DRAW when both HP reach 0
 - Added Axolotl images in battle arena
 - Player and enemy pet images from CDN
@@ -326,6 +385,7 @@
 ## [461de19] - 2026-03-03 - Battle System
 
 ### Added
+
 - **Battle Arena** (`/battle-demo`)
   - Turn-based combat system
   - HP and Energy bars with animations
@@ -343,6 +403,7 @@
 ## Project Start - 2026-03-01
 
 ### Initial Setup
+
 - Web3 infrastructure with Viem and Web3Modal
 - MegaETH network configuration (chainID 4326)
 - Wallet connection with MetaMask and WalletConnect

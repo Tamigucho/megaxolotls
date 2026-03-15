@@ -15,6 +15,8 @@ import Bag from "@/pages/Bag";
 import Breed from "@/pages/Breed";
 import Shop from "@/pages/Shop";
 import StatsMenu from "@/pages/StatsMenu";
+import Stadium from "@/pages/Stadium";
+import ContractsPlayground from "@/pages/ContractsPlayground";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -40,6 +42,8 @@ function Router() {
       <Route path="/breed" component={Breed} />
       <Route path="/shop" component={Shop} />
       <Route path="/stats" component={StatsMenu} />
+      <Route path="/stadium" component={Stadium} />
+      <Route path="/contracts" component={ContractsPlayground} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
