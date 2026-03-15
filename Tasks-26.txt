@@ -1,0 +1,85 @@
+credits remaining on 15/03: 228 (1/6 uses left)
+
+'/home/aurea/Downloads/megaxolotls/megaxolotls' contains the most up-to-date files and .git, so the dupliced files in the upper foldrr, icluding the .git, are safe to remove as they werent changed and .git had no local commits!
+
+15/03/2026 20:03:
+20:04:
+por favor crie o arquivo PlasmmerOwnability.sol, de onde o AxolotlDex vai puxar as funçoes de deployer->admin/owner.
+esse contrato precisa ser considerado uma estrutura modular comum onde projetos diferentes/alem do megaxolotl podem o reutilizar!
+uma das ideias: cooling period apos transferir owner, cooling period apos o deploy e outro pra apos a primeira transferencia (5 anos?), possibilidade de impedir a transfer de admin apos a primeira transfer, etc. Mas sem forçar nenhum parametro, o smart-contract que os chamar é o que vai configurar o que ativar ou nao e as definiçoes de cada!
+20:06
+
+15/03/2026 19:26:
+19:32:
+19:33:
+browse this: https://github.com/megaeth-labs/awesome-megaeth-ai
+read the README.md and ensure the project conforms, then copy AGENTS.md to megaxolotls repo here but preserving the original commits/authors but without all of the other files, but only focusing on AGENTS.md
+
+15/03/2026 14:08:
+14:09:
+por favor verifique se todos os smart-contracts estao condizentes com a UI, se o repo tem uma boa estrutura padrao de um monorepo, se tudo esta bem documentado (se preciso crie uma documentaçao completa markdown e a cite no readme.md, inclusive add um contributing.md e um claude.md sendo symlink pra um agents.md que vc vai criar) e se esses contracts nao tem nenhuma vulnerabilidade, entao add um audits.md documentando seus findings
+14:11
+
+15/03/2026 19:35:
+agr por favor verifique se algo esta faltando no AGENTS.md ou se vc tem alguma ideia de adiçoes interessantes do que nao pode faltar. commit somente este arquivo!
+
+15/03/2026 20:15:
+por favor olhe em 'codex-plan_manus-study.md' e trabalhe em tudo, e remova tudo o que vc ja tiver trabalhado com excelencia
+
+15/03/2026 19:59:
+por favor faça um estudo e crie um arquivo chamado ViabilityStudy.md (ou um nome que vc achar mais fitting/formal/condizente), cobrindo:
+- Como o minting de axolotls pode ter uma randomness segura via Solidity puro (committments?) e como pode evoluir aos poucos (serviços externos) de forma segura e o pricing de cada opçao
+- WalletConnect gratuita ate que limite?
+- built-in Ethereum address generation?
+- token propria? $MEGAX? VCs com seeding inicial, se sim, quais pitchs apresentar, onde os encontrar?
+- como se posicionar no ecosistema MegaETH? como divulgar?
+- custos operacionais
+- riscos legais das receitas (por exemplo as criaturinhas sendo vendiveis)
+- COPPA, ECA? age-verification?
+- todos os outros pontos estruturais essenciais e sobre a viabilidade, rising & survival do projeto no geral
+20:13:
+- HUMN/Passport.xyz scoring como anti-bot primario?
+- Aragon DAO e Agent governance como admin dos contratos?
+
+15/03/2026 20:19:
+20:20:
+se esse app um dia precisar do Vercel(NextJS?), por favor crie um arquivo .env e todos os arquivos que essa estrutura pode depender. tb atualize o ViabilityStudy com base nisso
+e tb:
+[- leave a code for ReactNatively generating a local Ethereum address for onboarding new users (reference this on to-do)]
+
+15/03/2026 20:22:
+implemente:
+- NFT'd dialog frames! (incl on the shop) (Solidity+UI)
+- Stadium and battles' Ranking and record battles' replay
+20:23:
+os ataques sendo registrados em um novo contract, um logger contract no RPG com sistema ENS-like de committment e qnd ambos os trainers fecharem um turno (significa cada um ter escolhido um ataque) o commitment revelado e o smart-contract dizendo quem venceu ou perdeu. toda a logica de batalha e danos e etc da GUI, reimplementar em Solidity
+
+"Deploy Smart Contracts - Fazer deploy dos 4 contratos (AxolotlNFT, PetTeams, PetItemsDex, PetItems ) no MegaETH testnet e integrar Viem para operações reais."
+
+----
+
+-✅️🔵️ Pets screen (with its button on the home/landing screen)
+-✅️ after clicking "Care", go to a screen to change current room: Hall, Bedroom, Cozy, Medsroom, Playroom[, Breedroom]
+-✅️🔵️ Teams screen and Contract-level teambuilding (Megaxolotl PetTeams contract in .sol you should prototype) (then add the "Teams" button on the page that have the 'Battle', 'Care' and 'Pets' buttons)
+-✅️🔵️ Bag screen (LIP token with a count badge, as first sample item), leave space for a Megaxolotl PetItems Dex ; Megaxolotl PetItems (so 2 .sol smart-contracts: the PetItems Dex as a updateable book of existing items, and the PetItems semi-fungible contract will depend on that Dex for pushing item data from)
+"Resumo:
+✅ 3 contratos Solidity criados e documentados
+✅ Teams Screen com team building UI e validações
+✅ Bag Screen com LIP token badge e PetItems grid
+✅ DemoHub atualizado com Teams e Bag buttons
+"
+-✅️🔵️ Shop screen (later will be able to buy axolotls)
+-🔵️ Breed screen
+- get latest git hist as of 07/03/2026
+-? mv homescreen's "Breed" button to a Care screen room
+
+https://www.google.com/search?sca_esv=d6eb6bac57f34326&sxsrf=ANbL-n4ZIiZzi-FIMbmosCWkZpIld1vv2A:1771310033911&udm=2&fbs=ADc_l-acAb_3MMOAUx0zmbUpgBqRiigBgL2I_pgQa-94zvB054Dys3s2x_Qm_GJcU2DlSXieuCxH018RGsE0xvw2_HKhudJGWgXPA5hzXkv3QZ3bycnrH81YaDJc-ckKqEMoXWJXeBypyONrUrKEm3DJMjWageVO6VuKPIkd09xJdUXmYGQLeFFw-OwM8agjQkdhWI9sJDUV7XdHQmUFaKLrJSmUVAgQKg&q=axolotl+drawings&sa=X&ved=2ahUKEwjX1-6K9N-SAxXgGrkGHZx9D28QtKgLegQIDhAB&biw=1366&bih=589#sv=CAMSVhoyKhBlLVZvdG55SlI1Q3Z1dXdNMg5Wb3RueUpSNUN2dXV3TToOekVNVFdMV0hnZlRxYU0gBCocCgZtb3NhaWMSEGUtVm90bnlKUjVDdnV1d00YADABGAcguevX-QgwAkoIEAIYAiACKAI
+
+----
+
+
+
+----
+for someday:
+
+- Gamlr Onchain: every ETH address will have its own Contract with AccountData: hours played on each game, first-login done on a game or not(never played yet) (then Megaxolotls will do a first-time migration of hours played from localstorage to Contract, and wait existing addresses that didnt do this yet)
