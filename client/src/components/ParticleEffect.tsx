@@ -2,9 +2,9 @@
  * Particle Effect Component for Attack Animations
  */
 
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ElementalType18, getTypeInfo } from '@/lib/elementalTypes18';
+import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { ElementalType18, getTypeInfo } from "@/lib/elementalTypes18";
 
 interface Particle {
   id: string;
@@ -60,39 +60,19 @@ export const ParticleEffect: React.FC<ParticleEffectProps> = ({
     return () => clearTimeout(timer);
   }, [type, x, y, count, duration, onComplete]);
 
-  const getParticleColor = (): string => {
-    const colorMap: Record<ElementalType18, string> = {
-      rubber: '#fbbf24',
-      paper: '#b45309',
-      salt: '#ffffff',
-      sugar: '#ec4899',
-      glass: '#06b6d4',
-      sand: '#b91c1c',
-      earth: '#15803d',
-      water: '#0ea5e9',
-      fire: '#ef4444',
-      ice: '#bfdbfe',
-      electric: '#fcd34d',
-      grass: '#22c55e',
-      psychic: '#a855f7',
-      dragon: '#6366f1',
-      fairy: '#f472b6',
-      shadow: '#4b5563',
-    };
-    return colorMap[type] || '#ffffff';
-  };
+  const particleColor = typeInfo.hex;
 
   return (
     <div className="fixed pointer-events-none">
-      {particles.map((particle) => (
+      {particles.map(particle => (
         <motion.div
           key={particle.id}
           className="absolute w-2 h-2 rounded-full"
           style={{
-            backgroundColor: getParticleColor(),
+            backgroundColor: particleColor,
             left: particle.x,
             top: particle.y,
-            boxShadow: `0 0 8px ${getParticleColor()}`,
+            boxShadow: `0 0 8px ${particleColor}`,
           }}
           animate={{
             x: particle.vx * 50,
@@ -102,7 +82,7 @@ export const ParticleEffect: React.FC<ParticleEffectProps> = ({
           }}
           transition={{
             duration: duration / 1000,
-            ease: 'easeOut',
+            ease: "easeOut",
           }}
         />
       ))}
@@ -115,6 +95,7 @@ interface DamagePopupProps {
   isCritical?: boolean;
   x: number;
   y: number;
+  color?: string;
   onComplete?: () => void;
 }
 
@@ -123,6 +104,7 @@ export const DamagePopup: React.FC<DamagePopupProps> = ({
   isCritical = false,
   x,
   y,
+  color,
   onComplete,
 }) => {
   useEffect(() => {
@@ -135,19 +117,20 @@ export const DamagePopup: React.FC<DamagePopupProps> = ({
   return (
     <motion.div
       className={`fixed font-bold text-lg pointer-events-none ${
-        isCritical ? 'text-yellow-300' : 'text-red-400'
+        isCritical ? "text-yellow-300" : ""
       }`}
       style={{
         left: x,
         top: y,
+        color: isCritical ? undefined : (color ?? "#f87171"),
       }}
       initial={{ opacity: 1, y: 0, scale: 1 }}
       animate={{ opacity: 0, y: -60, scale: 1.5 }}
-      transition={{ duration: 1.5, ease: 'easeOut' }}
+      transition={{ duration: 1.5, ease: "easeOut" }}
     >
-      {isCritical && '⚡ '}
+      {isCritical && "⚡ "}
       {damage}
-      {isCritical && ' CRITICAL!'}
+      {isCritical && " CRITICAL!"}
     </motion.div>
   );
 };
@@ -155,14 +138,14 @@ export const DamagePopup: React.FC<DamagePopupProps> = ({
 interface ImpactEffectProps {
   x: number;
   y: number;
-  type?: 'hit' | 'heal' | 'critical';
+  type?: "hit" | "heal" | "critical";
   onComplete?: () => void;
 }
 
 export const ImpactEffect: React.FC<ImpactEffectProps> = ({
   x,
   y,
-  type = 'hit',
+  type = "hit",
   onComplete,
 }) => {
   useEffect(() => {
@@ -173,9 +156,9 @@ export const ImpactEffect: React.FC<ImpactEffectProps> = ({
   }, [onComplete]);
 
   const colors = {
-    hit: '#ef4444',
-    heal: '#22c55e',
-    critical: '#fbbf24',
+    hit: "#ef4444",
+    heal: "#22c55e",
+    critical: "#fbbf24",
   };
 
   return (
@@ -190,7 +173,7 @@ export const ImpactEffect: React.FC<ImpactEffectProps> = ({
       }}
       initial={{ scale: 0, opacity: 1 }}
       animate={{ scale: 2, opacity: 0 }}
-      transition={{ duration: 0.6, ease: 'easeOut' }}
+      transition={{ duration: 0.6, ease: "easeOut" }}
     />
   );
 };

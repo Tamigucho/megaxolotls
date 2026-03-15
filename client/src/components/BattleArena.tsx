@@ -4,7 +4,11 @@ import { Move } from "@shared/types";
 import { useBattleLogic } from "@/hooks/useBattleLogic";
 import { MoveCardDetail } from "./MoveCardDetail";
 import { DamagePopup, ParticleEffect } from "./ParticleEffect";
-import { ElementalType18 } from "@/lib/elementalTypes18";
+import {
+  ElementalType18,
+  ELEMENTAL_TYPES_18,
+  getTypeInfo,
+} from "@/lib/elementalTypes18";
 
 interface BattleArenaProps {
   availableMoves: Move[];
@@ -23,22 +27,38 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     Array<{ id: string; x: number; y: number; type: ElementalType18 }>
   >([]);
   const [damagePopups, setDamagePopups] = useState<
-    Array<{ id: string; x: number; y: number; damage: number }>
+    Array<{
+      id: string;
+      x: number;
+      y: number;
+      damage: number;
+      color: string;
+      isCritical: boolean;
+    }>
   >([]);
   const previousStateRef = useRef(state);
+  const arenaRef = useRef<HTMLDivElement>(null);
+  const elementalTypes = new Set(
+    Object.keys(ELEMENTAL_TYPES_18) as ElementalType18[]
+  );
 
   const toParticleType = (move?: Move | null): ElementalType18 => {
     const element = move?.elementalType;
-    if (
-      element === "water" ||
-      element === "fire" ||
-      element === "grass" ||
-      element === "electric" ||
-      element === "ice"
-    ) {
-      return element;
+    if (element && elementalTypes.has(element as ElementalType18)) {
+      return element as ElementalType18;
     }
     return "shadow";
+  };
+
+  const getArenaPoint = (xRatio: number, yRatio: number) => {
+    const rect = arenaRef.current?.getBoundingClientRect();
+    if (!rect) {
+      return { x: window.innerWidth * xRatio, y: window.innerHeight * yRatio };
+    }
+    return {
+      x: rect.left + rect.width * xRatio,
+      y: rect.top + rect.height * yRatio,
+    };
   };
 
   useEffect(() => {
@@ -57,43 +77,51 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       const turnId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
       if (playerDamage > 0) {
+        const playerType = toParticleType(state.selectedMove);
+        const playerPoint = getArenaPoint(0.74, 0.38);
         setParticleBursts(prev => [
           ...prev,
           {
             id: `${turnId}-player`,
-            x: window.innerWidth * 0.74,
-            y: window.innerHeight * 0.38,
-            type: toParticleType(state.selectedMove),
+            x: playerPoint.x,
+            y: playerPoint.y,
+            type: playerType,
           },
         ]);
         setDamagePopups(prev => [
           ...prev,
           {
             id: `${turnId}-player`,
-            x: window.innerWidth * 0.72,
-            y: window.innerHeight * 0.32,
+            x: playerPoint.x - 24,
+            y: playerPoint.y - 48,
             damage: playerDamage,
+            color: getTypeInfo(playerType).hex,
+            isCritical: playerDamage >= 28,
           },
         ]);
       }
 
       if (enemyDamage > 0) {
+        const enemyType = toParticleType(state.enemySelectedMove);
+        const enemyPoint = getArenaPoint(0.26, 0.38);
         setParticleBursts(prev => [
           ...prev,
           {
             id: `${turnId}-enemy`,
-            x: window.innerWidth * 0.26,
-            y: window.innerHeight * 0.38,
-            type: toParticleType(state.enemySelectedMove),
+            x: enemyPoint.x,
+            y: enemyPoint.y,
+            type: enemyType,
           },
         ]);
         setDamagePopups(prev => [
           ...prev,
           {
             id: `${turnId}-enemy`,
-            x: window.innerWidth * 0.24,
-            y: window.innerHeight * 0.32,
+            x: enemyPoint.x - 24,
+            y: enemyPoint.y - 48,
             damage: enemyDamage,
+            color: getTypeInfo(enemyType).hex,
+            isCritical: enemyDamage >= 28,
           },
         ]);
       }
@@ -122,7 +150,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   return (
     <div className="w-full">
       {/* Battle Arena */}
-      <div className="relative mb-8 p-6 bg-black/40 border border-neon-cyan/30 rounded-lg backdrop-blur">
+      <div
+        ref={arenaRef}
+        className="relative mb-8 p-6 bg-black/40 border border-neon-cyan/30 rounded-lg backdrop-blur"
+      >
         {particleBursts.map(burst => (
           <ParticleEffect
             key={burst.id}
@@ -143,6 +174,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             damage={popup.damage}
             x={popup.x}
             y={popup.y}
+            color={popup.color}
+            isCritical={popup.isCritical}
             onComplete={() =>
               setDamagePopups(prev => prev.filter(item => item.id !== popup.id))
             }
