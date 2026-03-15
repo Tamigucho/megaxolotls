@@ -12,14 +12,14 @@ export type ElementalType18 =
   | "salt"
   | "sugar"
   | "glass"
-  | "metal"
+  | "soap"
   // Physical types
   | "sand"
   | "earth"
   | "water"
   | "fire"
   | "ice"
-  | "wind"
+  | "normal"
   // Additional types
   | "electric"
   | "grass"
@@ -78,13 +78,13 @@ export const ELEMENTAL_TYPES_18: Record<ElementalType18, ElementalTypeInfo> = {
     bgColor: "bg-cyan-500/30 border-cyan-400",
     hex: "#06b6d4",
   },
-  metal: {
-    name: "Metal",
-    emoji: "⚙️",
+  soap: {
+    name: "Soap",
+    emoji: "🧼",
     category: "chemical",
-    color: "text-slate-300",
-    bgColor: "bg-slate-400/30 border-slate-300",
-    hex: "#94a3b8",
+    color: "text-cyan-100",
+    bgColor: "bg-cyan-200/30 border-cyan-100",
+    hex: "#dbeafe",
   },
   sand: {
     name: "Sand",
@@ -126,13 +126,13 @@ export const ELEMENTAL_TYPES_18: Record<ElementalType18, ElementalTypeInfo> = {
     bgColor: "bg-blue-300/30 border-blue-200",
     hex: "#bfdbfe",
   },
-  wind: {
-    name: "Wind",
-    emoji: "🌪️",
+  normal: {
+    name: "Normal",
+    emoji: "⭕",
     category: "physical",
-    color: "text-sky-300",
-    bgColor: "bg-sky-400/30 border-sky-300",
-    hex: "#7dd3fc",
+    color: "text-gray-200",
+    bgColor: "bg-gray-300/20 border-gray-200",
+    hex: "#d1d5db",
   },
   electric: {
     name: "Electric",
@@ -208,18 +208,18 @@ export const TYPE_MATCHUPS_18: Record<
     water: 2,
     fire: 0.5,
     electric: 0.5,
-    metal: 0.5,
-    wind: 2,
+    soap: 0.5,
+    normal: 2,
   }),
   paper: withOverrides({
     rubber: 2,
     sand: 2,
     grass: 2,
     fire: 0.5,
-    metal: 0.5,
-    wind: 0.5,
+    soap: 0.5,
+    normal: 0.5,
   }),
-  salt: withOverrides({ sugar: 2, glass: 0.5, water: 2, metal: 2, earth: 0.5 }),
+  salt: withOverrides({ sugar: 2, glass: 0.5, water: 2, soap: 2, earth: 0.5 }),
   sugar: withOverrides({
     salt: 0.5,
     fire: 2,
@@ -227,8 +227,8 @@ export const TYPE_MATCHUPS_18: Record<
     psychic: 2,
     grass: 0.5,
   }),
-  glass: withOverrides({ salt: 2, sand: 2, fire: 0.5, shadow: 2, metal: 0.5 }),
-  metal: withOverrides({
+  glass: withOverrides({ salt: 2, sand: 2, fire: 0.5, shadow: 2, soap: 0.5 }),
+  soap: withOverrides({
     glass: 2,
     fairy: 2,
     ice: 2,
@@ -242,15 +242,15 @@ export const TYPE_MATCHUPS_18: Record<
     fire: 2,
     electric: 2,
     grass: 0.5,
-    wind: 2,
+    normal: 2,
   }),
   earth: withOverrides({
     fire: 2,
     electric: 2,
     grass: 0.5,
     water: 1,
-    wind: 0.5,
-    metal: 2,
+    normal: 0.5,
+    soap: 2,
   }),
   water: withOverrides({
     rubber: 0.5,
@@ -261,7 +261,7 @@ export const TYPE_MATCHUPS_18: Record<
     fire: 2,
     grass: 0.5,
     dragon: 0.5,
-    metal: 1.5,
+    soap: 1.5,
   }),
   fire: withOverrides({
     rubber: 2,
@@ -272,8 +272,8 @@ export const TYPE_MATCHUPS_18: Record<
     ice: 2,
     grass: 2,
     dragon: 0.5,
-    metal: 2,
-    wind: 1.5,
+    soap: 2,
+    normal: 1.5,
   }),
   ice: withOverrides({
     salt: 2,
@@ -285,16 +285,16 @@ export const TYPE_MATCHUPS_18: Record<
     ice: 0.5,
     grass: 2,
     dragon: 2,
-    wind: 2,
+    normal: 2,
   }),
-  wind: withOverrides({
+  normal: withOverrides({
     paper: 2,
     sand: 0.5,
     fire: 1.5,
     electric: 0.5,
     grass: 2,
     dragon: 2,
-    metal: 0.5,
+    soap: 0.5,
   }),
   electric: withOverrides({
     rubber: 0.5,
@@ -303,8 +303,8 @@ export const TYPE_MATCHUPS_18: Record<
     electric: 0.5,
     grass: 0.5,
     dragon: 0.5,
-    metal: 2,
-    wind: 2,
+    soap: 2,
+    normal: 2,
   }),
   grass: withOverrides({
     paper: 0.5,
@@ -314,22 +314,22 @@ export const TYPE_MATCHUPS_18: Record<
     fire: 0.5,
     grass: 0.5,
     dragon: 0.5,
-    metal: 0.5,
+    soap: 0.5,
   }),
   psychic: withOverrides({
     psychic: 0.5,
     fairy: 2,
     shadow: 0.5,
     sugar: 0.5,
-    metal: 0.5,
+    soap: 0.5,
   }),
-  dragon: withOverrides({ dragon: 2, fairy: 0.5, wind: 1.5, ice: 0.5 }),
+  dragon: withOverrides({ dragon: 2, fairy: 0.5, normal: 1.5, ice: 0.5 }),
   fairy: withOverrides({
     fire: 0.5,
     psychic: 2,
     dragon: 2,
     shadow: 2,
-    metal: 0.5,
+    soap: 0.5,
   }),
   shadow: withOverrides({ glass: 0.5, psychic: 2, fairy: 0.5, shadow: 0.5 }),
 };

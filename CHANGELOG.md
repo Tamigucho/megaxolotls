@@ -20,7 +20,7 @@
 
 - **18-Type Elemental System Completeness**
   - Completed to full 18 elemental types grouped into Chemical/Physical/Additional
-  - Added missing types and metadata fields (including hex color for visual FX)
+  - Added missing types and metadata fields (including Soap/Sabão + Normal, with hex color for visual FX)
   - Reworked effectiveness chart generation to guarantee a complete 18x18 matchup table
 
 ---
