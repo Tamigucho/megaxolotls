@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Flame, Shield, Swords, Trophy, Users } from "lucide-react";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
@@ -76,18 +76,37 @@ export default function Stadium() {
   const [isQueueing, setIsQueueing] = useState(false);
   const [mode, setMode] = useState<"ranked" | "casual">("ranked");
   const [myRating, setMyRating] = useState(1520);
+  const rankedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const myRank = useMemo(() => getRankName(myRating), [myRating]);
 
   const handleMatchmaking = () => {
-    setIsQueueing(prev => !prev);
-    if (!isQueueing && mode === "ranked") {
-      setTimeout(() => {
+    if (isQueueing) {
+      if (rankedTimerRef.current) {
+        clearTimeout(rankedTimerRef.current);
+        rankedTimerRef.current = null;
+      }
+      setIsQueueing(false);
+      return;
+    }
+
+    setIsQueueing(true);
+    if (mode === "ranked") {
+      rankedTimerRef.current = setTimeout(() => {
         setMyRating(r => Math.max(1000, r + (Math.random() > 0.5 ? 9 : -6)));
         setIsQueueing(false);
+        rankedTimerRef.current = null;
       }, 1800);
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (rankedTimerRef.current) {
+        clearTimeout(rankedTimerRef.current);
+      }
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-black/80 text-white p-4 sm:p-6">

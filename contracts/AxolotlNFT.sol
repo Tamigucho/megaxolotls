@@ -54,6 +54,28 @@ interface IAttacksDex {
     function getAttackName(uint256 attackId) external view returns (string memory);
 }
 
+interface IAxolotlDex {
+    struct DNAAttributeTemplate {
+        uint256 id;
+        string key;
+        string name;
+        string description;
+        uint8 species;
+        uint256 evolutionLineId;
+        uint8 minMorphStage;
+        uint16 chanceBps;
+        uint8 triggerMask;
+        bool active;
+        uint256 createdAt;
+    }
+
+    function attributeCounter() external view returns (uint256);
+    function getDNAAttribute(uint256 attributeId)
+        external
+        view
+        returns (DNAAttributeTemplate memory);
+}
+
 /**
  * @title AxolotlNFT
  * @dev ERC-721 NFT contract for Megaxolotls game
@@ -129,6 +151,7 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
     struct PetMetadata {
         string name;
         PetSpecies species;
+        uint256 evolutionLineId;
         uint256 level;
         uint256 experience;
         uint256 createdAt;
@@ -149,6 +172,19 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
 
     // External attacks registry (AttacksDex)
     address public attacksDex;
+    address public axolotlDex;
+
+    // Trigger bit flags for lazy DNA attribute rollout.
+    uint8 public constant TRIGGER_WILD = 1;
+    uint8 public constant TRIGGER_BREEDING = 2;
+    uint8 public constant TRIGGER_SALE = 4;
+    uint8 public constant TRIGGER_BATTLE = 8;
+    uint8 public constant SPECIES_WILDCARD = type(uint8).max;
+
+    // Lazy-applied DNA attributes from AxolotlDex
+    mapping(uint256 => mapping(uint256 => bool)) public hasDNAAttribute;
+    mapping(uint256 => uint256[]) private tokenDNAAttributeIds;
+    mapping(uint256 => uint256) public tokenDNALastSyncedAttributeCount;
 
     // Learned attacks by pet
     mapping(uint256 => mapping(uint256 => bool)) public hasLearnedAttack;
@@ -194,6 +230,12 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
     );
 
     event AttacksDexUpdated(address indexed oldDex, address indexed newDex);
+    event AxolotlDexUpdated(address indexed oldDex, address indexed newDex);
+    event DNAAttributeApplied(
+        uint256 indexed tokenId,
+        uint256 indexed attributeId,
+        uint8 trigger
+    );
 
     constructor() ERC721("MegaxolotlsNFT", "AXOLOTL") {}
 
@@ -216,6 +258,7 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         petMetadata[tokenId] = PetMetadata({
             name: name,
             species: species,
+            evolutionLineId: uint256(species) + 1,
             level: 1,
             experience: 0,
             createdAt: block.timestamp,
@@ -418,7 +461,14 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         uint256 tokenId,
         address auth
     ) internal override(ERC721, ERC721Enumerable) returns (address) {
-        return super._update(to, tokenId, auth);
+        address previousOwner = super._update(to, tokenId, auth);
+
+        // Lazy rollout for existing NFTs: apply new DNA attributes on transfer/sale touchpoint.
+        if (previousOwner != address(0) && to != address(0) && axolotlDex != address(0)) {
+            _syncDNAAttributes(tokenId, TRIGGER_SALE);
+        }
+
+        return previousOwner;
     }
 
     function _increaseBalance(address account, uint128 value)
@@ -474,6 +524,9 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
             ownerOf(parentId2) == msg.sender,
             "You must own Parent 2"
         );
+
+        _syncDNAAttributes(parentId1, TRIGGER_BREEDING);
+        _syncDNAAttributes(parentId2, TRIGGER_BREEDING);
         
         // Check breeding cooldown
         require(
@@ -495,6 +548,7 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         petMetadata[offspringId] = PetMetadata({
             name: offspringName,
             species: PetSpecies.AXOLOTL,
+            evolutionLineId: petMetadata[parentId1].evolutionLineId,
             level: 1,
             experience: 0,
             createdAt: block.timestamp,
@@ -504,6 +558,7 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         });
 
         _inheritEvolutionDNA(parentId1, parentId2, offspringId);
+        _syncDNAAttributes(offspringId, TRIGGER_BREEDING);
         
         // Set breeding cooldown for parents
         lastBreedingTime[parentId1] = block.timestamp;
@@ -600,6 +655,43 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         emit AttacksDexUpdated(oldDex, newDex);
     }
 
+    function setAxolotlDex(address newDex) public onlyOwner {
+        require(newDex != address(0), "Invalid dex address");
+        address oldDex = axolotlDex;
+        axolotlDex = newDex;
+        emit AxolotlDexUpdated(oldDex, newDex);
+    }
+
+    function touchForBattle(uint256 tokenId) public {
+        require(_exists(tokenId), "Token does not exist");
+        require(_isAuthorizedForToken(msg.sender, tokenId), "Not authorized");
+        _syncDNAAttributes(tokenId, TRIGGER_BATTLE);
+    }
+
+    function touchForBreeding(uint256 tokenId) public {
+        require(_exists(tokenId), "Token does not exist");
+        require(_isAuthorizedForToken(msg.sender, tokenId), "Not authorized");
+        _syncDNAAttributes(tokenId, TRIGGER_BREEDING);
+    }
+
+    function touchForWildEncounter(uint256 tokenId) public {
+        require(_exists(tokenId), "Token does not exist");
+        require(
+            _isAuthorizedForToken(msg.sender, tokenId) || msg.sender == owner(),
+            "Not authorized"
+        );
+        _syncDNAAttributes(tokenId, TRIGGER_WILD);
+    }
+
+    function getDNAAttributes(uint256 tokenId)
+        public
+        view
+        returns (uint256[] memory)
+    {
+        require(_exists(tokenId), "Token does not exist");
+        return tokenDNAAttributeIds[tokenId];
+    }
+
     function canLearnAttack(uint256 tokenId, uint256 attackId)
         public
         view
@@ -676,6 +768,102 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
                 externalType: useParent1ForExternal ? p1.externalType : p2.externalType
             });
         }
+    }
+
+    function _syncDNAAttributes(uint256 tokenId, uint8 trigger) internal {
+        if (axolotlDex == address(0)) {
+            return;
+        }
+
+        uint256 totalAttributes = IAxolotlDex(axolotlDex).attributeCounter();
+        uint256 start = tokenDNALastSyncedAttributeCount[tokenId];
+
+        if (start >= totalAttributes) {
+            return;
+        }
+
+        PetMetadata memory meta = petMetadata[tokenId];
+
+        for (uint256 attributeId = start; attributeId < totalAttributes; attributeId++) {
+            if (hasDNAAttribute[tokenId][attributeId]) {
+                continue;
+            }
+
+            IAxolotlDex.DNAAttributeTemplate memory template =
+                IAxolotlDex(axolotlDex).getDNAAttribute(attributeId);
+
+            if (!_isTemplateEligible(meta, template, trigger)) {
+                continue;
+            }
+
+            bool passed = _rollAttributeChance(tokenId, attributeId, trigger, template.chanceBps);
+            if (!passed) {
+                continue;
+            }
+
+            hasDNAAttribute[tokenId][attributeId] = true;
+            tokenDNAAttributeIds[tokenId].push(attributeId);
+            emit DNAAttributeApplied(tokenId, attributeId, trigger);
+        }
+
+        tokenDNALastSyncedAttributeCount[tokenId] = totalAttributes;
+    }
+
+    function _isTemplateEligible(
+        PetMetadata memory meta,
+        IAxolotlDex.DNAAttributeTemplate memory template,
+        uint8 trigger
+    ) internal pure returns (bool) {
+        if (!template.active) {
+            return false;
+        }
+
+        if ((template.triggerMask & trigger) == 0) {
+            return false;
+        }
+
+        if (template.species != SPECIES_WILDCARD && template.species != uint8(meta.species)) {
+            return false;
+        }
+
+        if (template.evolutionLineId != 0 && template.evolutionLineId != meta.evolutionLineId) {
+            return false;
+        }
+
+        if (uint8(meta.morphStage) < template.minMorphStage) {
+            return false;
+        }
+
+        return true;
+    }
+
+    function _rollAttributeChance(
+        uint256 tokenId,
+        uint256 attributeId,
+        uint8 trigger,
+        uint16 chanceBps
+    ) internal view returns (bool) {
+        if (chanceBps >= 10_000) {
+            return true;
+        }
+        if (chanceBps == 0) {
+            return false;
+        }
+
+        uint256 roll = uint256(
+            keccak256(
+                abi.encodePacked(
+                    block.timestamp,
+                    block.prevrandao,
+                    tokenId,
+                    attributeId,
+                    trigger,
+                    tokenDNAAttributeIds[tokenId].length
+                )
+            )
+        ) % 10_000;
+
+        return roll < chanceBps;
     }
 
     function _isAuthorizedForToken(address caller, uint256 tokenId)

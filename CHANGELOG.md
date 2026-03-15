@@ -30,6 +30,9 @@
   - Added learnable-attack registry with stage/type gating and per-pet learned move tracking
   - Added new `AttacksDex` contract as centralized attack registry for reliability and inter-contract reuse
   - `AxolotlNFT` now integrates with external `AttacksDex` (safer separation of concerns than in-contract attack tables)
+  - Stadium ranked queue now cancels pending ELO timer when toggled off/unmounted
+  - Added new `AxolotlDex` contract for admin-managed DNA/general attribute templates
+  - AxolotlNFT now lazily applies new DNA attributes on battle/breeding/sale/wild touchpoints
 
 ---
 
