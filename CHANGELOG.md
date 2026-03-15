@@ -33,6 +33,7 @@
   - Stadium ranked queue now cancels pending ELO timer when toggled off/unmounted
   - Added new `AxolotlDex` contract for admin-managed DNA/general attribute templates
   - AxolotlNFT now lazily applies new DNA attributes on battle/breeding/sale/wild touchpoints
+  - Added `/contracts` UI playground with function-by-function examples for all core smart-contract admin/ops flows
 
 ---
 
