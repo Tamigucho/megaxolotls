@@ -42,6 +42,51 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         AXOLOOT      // Elder stage (level 50)
     }
 
+    // Elemental types (pokemon base + custom + aliases)
+    enum ElementType {
+        NORMAL,
+        FIRE,
+        WATER,
+        ELECTRIC,
+        GRASS,
+        ICE,
+        FIGHTING,
+        POISON,
+        GROUND,
+        FLYING,
+        PSYCHIC,
+        BUG,
+        ROCK,
+        GHOST,
+        DRAGON,
+        DARK,
+        STEEL,
+        FAIRY,
+        PAPER,
+        RUBBER,
+        SOAP,
+        SALT,
+        SUGAR,
+        SAND,
+        EARTH,
+        GLASS,
+        SHADOW
+    }
+
+    struct TypeLoadout {
+        ElementType bodilyType;
+        ElementType externalType;
+    }
+
+    struct AttackData {
+        string name;
+        ElementType attackType;
+        MorphStage minMorphStage;
+        bool active;
+        bool restrictBodilyTypes;
+        bool restrictExternalTypes;
+    }
+
     // Pet metadata structure
     struct PetMetadata {
         string name;
@@ -60,6 +105,19 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
 
     // Mapping for breeding cooldown (tokenId => last breeding timestamp)
     mapping(uint256 => uint256) public lastBreedingTime;
+
+    // Evolution DNA configuration (tokenId => morphStage => loadout)
+    mapping(uint256 => mapping(MorphStage => TypeLoadout)) private evolutionTypeDNA;
+
+    // Learnable attack registry
+    uint256 public attackCounter;
+    mapping(uint256 => AttackData) public attackRegistry;
+    mapping(uint256 => mapping(ElementType => bool)) public attackAllowedBodilyType;
+    mapping(uint256 => mapping(ElementType => bool)) public attackAllowedExternalType;
+
+    // Learned attacks by pet
+    mapping(uint256 => mapping(uint256 => bool)) public hasLearnedAttack;
+    mapping(uint256 => uint256[]) private learnedAttackIds;
     
     // Breeding cooldown duration (24 hours)
     uint256 public constant BREEDING_COOLDOWN = 24 hours;
@@ -85,6 +143,26 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         uint256 indexed parentId2,
         uint256 indexed offspringId,
         address breeder
+    );
+
+    event EvolutionTypeConfigured(
+        uint256 indexed tokenId,
+        MorphStage indexed stage,
+        ElementType bodilyType,
+        ElementType externalType
+    );
+
+    event AttackRegistered(
+        uint256 indexed attackId,
+        string name,
+        ElementType attackType,
+        MorphStage minMorphStage
+    );
+
+    event AttackLearned(
+        uint256 indexed tokenId,
+        uint256 indexed attackId,
+        string attackName
     );
 
     constructor() ERC721("MegaxolotlsNFT", "AXOLOTL") {}
@@ -115,6 +193,8 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
             axolotlColor: axolotlColor,
             morphStage: MorphStage.AXOLOL  // Start at young stage for axolotls
         });
+
+        _initializeDefaultEvolutionTypeDNA(tokenId);
 
         emit PetMinted(tokenId, msg.sender, name, species);
 
@@ -392,6 +472,8 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
             axolotlColor: offspringColor,
             morphStage: MorphStage.AXOLOL
         });
+
+        _inheritEvolutionDNA(parentId1, parentId2, offspringId);
         
         // Set breeding cooldown for parents
         lastBreedingTime[parentId1] = block.timestamp;
@@ -439,6 +521,196 @@ contract AxolotlNFT is ERC721, ERC721Enumerable, ERC721Burnable, Ownable {
         if (stage == MorphStage.AXOLUMP) return "Axolump";
         if (stage == MorphStage.AXOLOOT) return "Axoloot";
         return "Unknown";
+    }
+
+    /**
+     * @dev Configure elemental type loadout for a specific evolution stage.
+     * Can be called by token owner or approved operator.
+     */
+    function configureEvolutionTypeLoadout(
+        uint256 tokenId,
+        MorphStage stage,
+        ElementType bodilyType,
+        ElementType externalType
+    ) public {
+        require(_exists(tokenId), "Token does not exist");
+        require(_isAuthorizedForToken(msg.sender, tokenId), "Not authorized");
+
+        evolutionTypeDNA[tokenId][stage] = TypeLoadout({
+            bodilyType: bodilyType,
+            externalType: externalType
+        });
+
+        emit EvolutionTypeConfigured(tokenId, stage, bodilyType, externalType);
+    }
+
+    function getEvolutionTypeLoadout(uint256 tokenId, MorphStage stage)
+        public
+        view
+        returns (TypeLoadout memory)
+    {
+        require(_exists(tokenId), "Token does not exist");
+        return evolutionTypeDNA[tokenId][stage];
+    }
+
+    function getCurrentTypeLoadout(uint256 tokenId)
+        public
+        view
+        returns (TypeLoadout memory)
+    {
+        require(_exists(tokenId), "Token does not exist");
+        MorphStage stage = petMetadata[tokenId].morphStage;
+        return evolutionTypeDNA[tokenId][stage];
+    }
+
+    /**
+     * @dev Register an attack template.
+     * If allowed type arrays are empty, no type restriction is enforced for that dimension.
+     */
+    function registerAttack(
+        string memory name,
+        ElementType attackType,
+        MorphStage minMorphStage,
+        ElementType[] memory allowedBodilyTypes,
+        ElementType[] memory allowedExternalTypes
+    ) public onlyOwner returns (uint256 attackId) {
+        require(bytes(name).length > 0, "Name required");
+
+        attackId = attackCounter;
+        attackCounter++;
+
+        attackRegistry[attackId] = AttackData({
+            name: name,
+            attackType: attackType,
+            minMorphStage: minMorphStage,
+            active: true,
+            restrictBodilyTypes: allowedBodilyTypes.length > 0,
+            restrictExternalTypes: allowedExternalTypes.length > 0
+        });
+
+        for (uint256 i = 0; i < allowedBodilyTypes.length; i++) {
+            attackAllowedBodilyType[attackId][allowedBodilyTypes[i]] = true;
+        }
+        for (uint256 i = 0; i < allowedExternalTypes.length; i++) {
+            attackAllowedExternalType[attackId][allowedExternalTypes[i]] = true;
+        }
+
+        emit AttackRegistered(attackId, name, attackType, minMorphStage);
+    }
+
+    function setAttackActive(uint256 attackId, bool active) public onlyOwner {
+        require(attackId < attackCounter, "Attack does not exist");
+        attackRegistry[attackId].active = active;
+    }
+
+    function canLearnAttack(uint256 tokenId, uint256 attackId)
+        public
+        view
+        returns (bool)
+    {
+        require(_exists(tokenId), "Token does not exist");
+        require(attackId < attackCounter, "Attack does not exist");
+
+        AttackData memory attackData = attackRegistry[attackId];
+        if (!attackData.active) {
+            return false;
+        }
+
+        MorphStage stage = petMetadata[tokenId].morphStage;
+        if (uint8(stage) < uint8(attackData.minMorphStage)) {
+            return false;
+        }
+
+        TypeLoadout memory loadout = getCurrentTypeLoadout(tokenId);
+
+        if (
+            attackData.restrictBodilyTypes &&
+            !attackAllowedBodilyType[attackId][loadout.bodilyType]
+        ) {
+            return false;
+        }
+
+        if (
+            attackData.restrictExternalTypes &&
+            !attackAllowedExternalType[attackId][loadout.externalType]
+        ) {
+            return false;
+        }
+
+        return true;
+    }
+
+    function learnAttack(uint256 tokenId, uint256 attackId) public {
+        require(_exists(tokenId), "Token does not exist");
+        require(_isAuthorizedForToken(msg.sender, tokenId), "Not authorized");
+        require(!hasLearnedAttack[tokenId][attackId], "Attack already learned");
+        require(canLearnAttack(tokenId, attackId), "Attack cannot be learned");
+
+        hasLearnedAttack[tokenId][attackId] = true;
+        learnedAttackIds[tokenId].push(attackId);
+
+        emit AttackLearned(tokenId, attackId, attackRegistry[attackId].name);
+    }
+
+    function getLearnedAttacks(uint256 tokenId)
+        public
+        view
+        returns (uint256[] memory)
+    {
+        require(_exists(tokenId), "Token does not exist");
+        return learnedAttackIds[tokenId];
+    }
+
+    function _initializeDefaultEvolutionTypeDNA(uint256 tokenId) internal {
+        // Default DNA progression for axolotls can be customized later by owner.
+        evolutionTypeDNA[tokenId][MorphStage.AXOLOL] = TypeLoadout({
+            bodilyType: ElementType.WATER,
+            externalType: ElementType.WATER
+        });
+        evolutionTypeDNA[tokenId][MorphStage.AXOLUMP] = TypeLoadout({
+            bodilyType: ElementType.WATER,
+            externalType: ElementType.GROUND
+        });
+        evolutionTypeDNA[tokenId][MorphStage.AXOLOOT] = TypeLoadout({
+            bodilyType: ElementType.WATER,
+            externalType: ElementType.DRAGON
+        });
+    }
+
+    function _inheritEvolutionDNA(
+        uint256 parentId1,
+        uint256 parentId2,
+        uint256 offspringId
+    ) internal {
+        // Simple deterministic inheritance mix using timestamp entropy.
+        for (uint8 i = 0; i < 3; i++) {
+            MorphStage stage = MorphStage(i);
+            TypeLoadout memory p1 = evolutionTypeDNA[parentId1][stage];
+            TypeLoadout memory p2 = evolutionTypeDNA[parentId2][stage];
+
+            bool useParent1ForBodily =
+                uint256(keccak256(abi.encodePacked(block.timestamp, offspringId, i, "bodily"))) % 2 == 0;
+            bool useParent1ForExternal =
+                uint256(keccak256(abi.encodePacked(block.timestamp, offspringId, i, "external"))) % 2 == 0;
+
+            evolutionTypeDNA[offspringId][stage] = TypeLoadout({
+                bodilyType: useParent1ForBodily ? p1.bodilyType : p2.bodilyType,
+                externalType: useParent1ForExternal ? p1.externalType : p2.externalType
+            });
+        }
+    }
+
+    function _isAuthorizedForToken(address caller, uint256 tokenId)
+        internal
+        view
+        returns (bool)
+    {
+        address tokenOwner = ownerOf(tokenId);
+        return (
+            caller == tokenOwner ||
+            getApproved(tokenId) == caller ||
+            isApprovedForAll(tokenOwner, caller)
+        );
     }
 
     function _exists(uint256 tokenId) internal view returns (bool) {

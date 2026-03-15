@@ -25,6 +25,9 @@
   - Sand and Earth are now modeled as Ground subtypes for fallback effectiveness
   - Glass now mirrors Sand's Electric resistance behavior
   - Added contextual effectiveness helper for external-attack vs bodily-defense interactions
+  - Smart-contract DNA now stores per-evolution type loadouts (bodily + external)
+  - Evolution stage can change creature type configuration on-chain
+  - Added learnable-attack registry with stage/type gating and per-pet learned move tracking
 
 ---
 
