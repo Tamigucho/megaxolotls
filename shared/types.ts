@@ -1,3 +1,5 @@
+import type { ElementalType } from "./elementalTypes";
+
 /**
  * Unified type exports
  * Import shared types from this single entry point.
@@ -64,34 +66,7 @@ export interface Move {
   id: string;
   name: string;
   type: "physical" | "special" | "status";
-  elementalType?:
-    | "normal"
-    | "fire"
-    | "water"
-    | "electric"
-    | "grass"
-    | "ice"
-    | "fighting"
-    | "poison"
-    | "ground"
-    | "flying"
-    | "psychic"
-    | "bug"
-    | "rock"
-    | "ghost"
-    | "dragon"
-    | "dark"
-    | "steel"
-    | "fairy"
-    | "paper"
-    | "rubber"
-    | "soap"
-    | "salt"
-    | "sugar"
-    | "sand"
-    | "earth"
-    | "glass"
-    | "shadow"; // Elemental type for type matching
+  elementalType?: ElementalType; // Elemental type for type matching
   power: number;
   accuracy: number;
   pp: number; // Power Points

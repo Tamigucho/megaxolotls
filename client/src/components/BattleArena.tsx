@@ -1,31 +1,57 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Move } from "@shared/types";
+import type { Move } from "@shared/types";
 import { useBattleLogic } from "@/hooks/useBattleLogic";
 import { MoveCardDetail } from "./MoveCardDetail";
-import { DamagePopup, ParticleEffect } from "./ParticleEffect";
-import {
-  ElementalType18,
-  ELEMENTAL_TYPES_18,
-  getTypeInfo,
-} from "@/lib/elementalTypes18";
+import { DamagePopup, ImpactEffect, ParticleEffect } from "./ParticleEffect";
+import { getTypeInfo } from "@/lib/elementalTypes18";
+import type { ElementalType18 } from "@/lib/elementalTypes18";
+import { useLIPRewards } from "@/hooks/useLIPRewards";
 
 interface BattleArenaProps {
   availableMoves: Move[];
+  enemyAvailableMoves?: Move[];
+  playerType?: ElementalType18;
+  enemyType?: ElementalType18;
+  playerLevel?: number;
+  enemyLevel?: number;
   onBattleEnd?: (winner: "player" | "enemy" | "draw" | null) => void;
 }
 
 export const BattleArena: React.FC<BattleArenaProps> = ({
   availableMoves,
+  enemyAvailableMoves,
+  playerType = "water",
+  enemyType = "fire",
+  playerLevel = 5,
+  enemyLevel = 5,
   onBattleEnd,
 }) => {
-  const { state, selectMove, resetBattle } = useBattleLogic();
+  const {
+    state,
+    selectMove,
+    resetBattle,
+    availableMoves: usablePlayerMoves,
+  } = useBattleLogic({
+    playerMoves: availableMoves,
+    enemyMoves: enemyAvailableMoves ?? availableMoves,
+    playerType,
+    enemyType,
+  });
+  const {
+    calculateReward,
+    claimReward,
+    getTimeUntilNextReward,
+    totalRewardsEarned,
+  } = useLIPRewards();
+  const [rewardMessage, setRewardMessage] = useState<string | null>(null);
   const [selectedMoveDetail, setSelectedMoveDetail] = useState<Move | null>(
     null
   );
   const [particleBursts, setParticleBursts] = useState<
     Array<{ id: string; x: number; y: number; type: ElementalType18 }>
   >([]);
+  const [impactEffects, setImpactEffects] = useState<Array<{ id: string; x: number; y: number }>>([]);
   const [damagePopups, setDamagePopups] = useState<
     Array<{
       id: string;
@@ -37,18 +63,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     }>
   >([]);
   const previousStateRef = useRef(state);
+  const battleEndReportedRef = useRef(false);
   const arenaRef = useRef<HTMLDivElement>(null);
-  const elementalTypes = new Set(
-    Object.keys(ELEMENTAL_TYPES_18) as ElementalType18[]
-  );
+  const playerTypeInfo = getTypeInfo(playerType);
+  const enemyTypeInfo = getTypeInfo(enemyType);
 
-  const toParticleType = (move?: Move | null): ElementalType18 => {
-    const element = move?.elementalType;
-    if (element && elementalTypes.has(element as ElementalType18)) {
-      return element as ElementalType18;
-    }
-    return "shadow";
-  };
+  const toParticleType = (move?: Move | null): ElementalType18 =>
+    move?.elementalType ?? "normal";
 
   const getArenaPoint = (xRatio: number, yRatio: number) => {
     const rect = arenaRef.current?.getBoundingClientRect();
@@ -63,17 +84,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
   useEffect(() => {
     if (
-      state.selectedMove !== previousStateRef.current.selectedMove &&
+      state.turnNumber !== previousStateRef.current.turnNumber &&
       state.selectedMove
     ) {
-      const playerDamage = Math.max(
-        0,
-        Math.round(previousStateRef.current.enemyHP - state.enemyHP)
-      );
-      const enemyDamage = Math.max(
-        0,
-        Math.round(previousStateRef.current.playerHP - state.playerHP)
-      );
+      const playerDamage = state.lastPlayerDamage;
+      const enemyDamage = state.lastEnemyDamage;
       const turnId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
       if (playerDamage > 0) {
@@ -96,9 +111,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             y: playerPoint.y - 48,
             damage: playerDamage,
             color: getTypeInfo(playerType).hex,
-            isCritical: playerDamage >= 28,
+            isCritical: false,
           },
         ]);
+        setImpactEffects(prev => [...prev, { id: `${turnId}-player-impact`, x: playerPoint.x, y: playerPoint.y }]);
       }
 
       if (enemyDamage > 0) {
@@ -121,22 +137,48 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             y: enemyPoint.y - 48,
             damage: enemyDamage,
             color: getTypeInfo(enemyType).hex,
-            isCritical: enemyDamage >= 28,
+            isCritical: false,
           },
         ]);
+        setImpactEffects(prev => [...prev, { id: `${turnId}-enemy-impact`, x: enemyPoint.x, y: enemyPoint.y }]);
       }
     }
 
     previousStateRef.current = state;
   }, [state]);
 
-  const handleMoveClick = (move: Move) => {
+  useEffect(() => {
     if (!state.battleEnded) {
-      selectMove(move, availableMoves);
+      battleEndReportedRef.current = false;
+      setRewardMessage(null);
+      return;
     }
+    if (battleEndReportedRef.current) return;
+
+    battleEndReportedRef.current = true;
+    onBattleEnd?.(state.winner ?? "draw");
+
+    if (state.winner === "player") {
+      const reward = calculateReward(playerLevel, enemyLevel, true);
+      if (claimReward(reward)) {
+        setRewardMessage(`You earned ${reward.amount} demo LIP points!`);
+      } else {
+        setRewardMessage(reward.reason ?? "The eligible demo reward could not be saved in this browser.");
+      }
+    } else {
+      setRewardMessage("No demo LIP points are granted for this result.");
+    }
+  }, [state.battleEnded, state.winner, onBattleEnd, playerLevel, enemyLevel, calculateReward, claimReward]);
+
+  const handleMoveClick = (move: Move) => {
+    if (!state.battleEnded) selectMove(move);
   };
 
   const handleReset = () => {
+    setParticleBursts([]);
+    setDamagePopups([]);
+    setImpactEffects([]);
+    setRewardMessage(null);
     resetBattle();
   };
 
@@ -168,6 +210,18 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           />
         ))}
 
+        {impactEffects.map(effect => (
+          <ImpactEffect
+            key={effect.id}
+            x={effect.x}
+            y={effect.y}
+            type="hit"
+            onComplete={() =>
+              setImpactEffects(prev => prev.filter(item => item.id !== effect.id))
+            }
+          />
+        ))}
+
         {damagePopups.map(popup => (
           <DamagePopup
             key={popup.id}
@@ -190,11 +244,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 <h3 className="text-neon-cyan font-bold text-lg">
                   Your Axolotl
                 </h3>
-                <span className="px-3 py-1 rounded-full bg-blue-500/30 border border-blue-400 text-blue-300 text-xs font-bold">
-                  💧 Water
+                <span className={`px-3 py-1 rounded-full text-xs font-bold ${playerTypeInfo.bgColor} ${playerTypeInfo.color}`}>
+                  {playerTypeInfo.emoji} {playerTypeInfo.name}
                 </span>
               </div>
-              <p className="text-gray-400 text-sm">Axolol (Level 5)</p>
+              <p className="text-gray-400 text-sm">Axolol (Level {playerLevel})</p>
               {/* Player Axolotl Image */}
               <div className="mt-3 rounded overflow-hidden border border-neon-cyan/30 h-40 bg-black/60">
                 <img
@@ -249,11 +303,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 <h3 className="text-neon-pink font-bold text-lg">
                   Enemy Axolotl
                 </h3>
-                <span className="px-3 py-1 rounded-full bg-red-500/30 border border-red-400 text-red-300 text-xs font-bold">
-                  🔥 Fire
+                <span className={`px-3 py-1 rounded-full text-xs font-bold ${enemyTypeInfo.bgColor} ${enemyTypeInfo.color}`}>
+                  {enemyTypeInfo.emoji} {enemyTypeInfo.name}
                 </span>
               </div>
-              <p className="text-gray-400 text-sm">Axolol (Level 5)</p>
+              <p className="text-gray-400 text-sm">Axolol (Level {enemyLevel})</p>
               {/* Enemy Axolotl Image */}
               <div className="mt-3 rounded overflow-hidden border border-neon-pink/30 h-40 bg-black/60">
                 <img
@@ -322,42 +376,42 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         {/* Move Selection */}
         {!state.battleEnded && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {availableMoves.map(move => (
-              <div key={move.id} className="relative">
-                <motion.button
-                  onClick={() => handleMoveClick(move)}
-                  disabled={state.playerEnergy < move.energyCost}
-                  className="w-full p-3 rounded border border-neon-cyan/30 bg-black/40 hover:border-neon-pink/50 hover:bg-black/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
+            {usablePlayerMoves.map((move) => {
+              const moveTypeInfo = getTypeInfo(move.elementalType ?? "normal");
+              return (
+                <div key={move.id} className="relative">
+                  <motion.button
+                    onClick={() => handleMoveClick(move)}
+                    disabled={state.playerEnergy < move.energyCost || move.currentPp <= 0}
+                    className="w-full p-3 rounded border border-neon-cyan/30 bg-black/40 hover:border-neon-pink/50 hover:bg-black/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
                   <div className="text-sm font-bold text-neon-cyan mb-1">
                     {move.name}
                   </div>
-                  <div className="text-xs text-gray-300 mb-1">
-                    {move.elementalType === "water" && "💧 Water"}
-                    {move.elementalType === "fire" && "🔥 Fire"}
-                    {move.elementalType === "grass" && "🌿 Grass"}
-                    {move.elementalType === "electric" && "⚡ Electric"}
-                    {move.elementalType === "ice" && "❄️ Ice"}
-                    {move.elementalType === "normal" && "⭕ Normal"}
-                    {!move.elementalType && "⭕ Normal"}
-                  </div>
-                  <div className="text-xs text-gray-400">
-                    DMG: {move.damage}
-                  </div>
-                  <div className="text-xs text-neon-pink">
-                    Cost: {move.energyCost}
-                  </div>
-                </motion.button>
-                <button
-                  onClick={() => setSelectedMoveDetail(move)}
-                  className="absolute top-1 right-1 w-5 h-5 bg-neon-cyan/20 hover:bg-neon-cyan/40 rounded text-xs text-neon-cyan font-bold transition-all"
-                >
-                  ?
-                </button>
-              </div>
-            ))}
+                    <div className="text-xs text-gray-300 mb-1">
+                      {moveTypeInfo.emoji} {moveTypeInfo.name}
+                    </div>
+                    <div className="text-xs text-gray-400">
+                      DMG: {move.damage}
+                    </div>
+                    <div className="text-xs text-neon-pink">
+                      Cost: {move.energyCost} energy
+                    </div>
+                    <div className="text-xs text-gray-400">
+                      PP: {move.currentPp}/{move.pp}
+                    </div>
+                  </motion.button>
+                  <button
+                    onClick={() => setSelectedMoveDetail(move)}
+                    className="absolute top-1 right-1 w-5 h-5 bg-neon-cyan/20 hover:bg-neon-cyan/40 rounded text-xs text-neon-cyan font-bold transition-all"
+                  >
+                    ?
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -391,6 +445,18 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   ? "💀 DEFEAT!"
                   : "🤝 DRAW!"}
             </h2>
+            {rewardMessage && (
+              <div className="mb-4 text-sm text-gray-200">
+                <p>{rewardMessage}</p>
+                <p className="mt-1 text-xs text-gray-400">Demo points are stored only in this browser. They are not on-chain LIP tokens.</p>
+                <p className="mt-1 text-xs text-gray-400">Local demo balance: {totalRewardsEarned} points.</p>
+                <p className="mt-1 text-xs text-gray-400">
+                  Next demo reward: {getTimeUntilNextReward() === 0
+                    ? "available now"
+                    : `${Math.ceil(getTimeUntilNextReward() / 60)} minutes`}
+                </p>
+              </div>
+            )}
             <button
               onClick={handleReset}
               className="px-6 py-3 bg-neon-cyan text-black font-bold rounded hover:bg-neon-green transition-all"

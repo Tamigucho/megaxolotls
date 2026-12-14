@@ -1,3 +1,5 @@
+import type { ElementalType } from "@shared/elementalTypes";
+
 /**
  * Elemental type system for Megaxolotls/Petmals.
  *
@@ -10,37 +12,9 @@ export type ElementalCategory = "pokemon" | "custom";
 /**
  * Base Pokémon 18 + custom Petmals additions + legacy aliases.
  */
-export type ElementalType18 =
-  // Pokémon canonical set
-  | "normal"
-  | "fire"
-  | "water"
-  | "electric"
-  | "grass"
-  | "ice"
-  | "fighting"
-  | "poison"
-  | "ground"
-  | "flying"
-  | "psychic"
-  | "bug"
-  | "rock"
-  | "ghost"
-  | "dragon"
-  | "dark"
-  | "steel"
-  | "fairy"
-  // Petmals custom additions
-  | "paper"
-  | "rubber"
-  | "soap"
-  | "salt"
-  | "sugar"
-  // Legacy project aliases (kept to avoid regressions)
-  | "sand"
-  | "earth"
-  | "glass"
-  | "shadow";
+/** Backwards-compatible client alias for the shared type contract. */
+export type ElementalType18 = ElementalType;
+
 
 export interface ElementalTypeInfo {
   name: string;

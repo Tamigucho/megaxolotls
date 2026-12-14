@@ -1,3 +1,5 @@
+> **Atualização de 14/12/2026:** documento histórico. O status atualizado dos nove findings está em [AUDIT_STATUS.md](./AUDIT_STATUS.md). Os itens 1 e 5 estavam parcialmente desatualizados na branch `main`; veja as verificações abaixo antes de interpretar os stubs como bugs atuais.
+
 # Estudo de shortcomings do Manus AI (análise estática)
 
 ## 1) “Sistema de 18 tipos” implementa apenas 16 tipos

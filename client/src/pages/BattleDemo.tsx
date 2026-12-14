@@ -7,7 +7,8 @@ import { Move } from '@shared/types';
 
 export default function BattleDemo() {
   const [, setLocation] = useLocation();
-  const [battleMoves] = React.useState<Move[]>(getRandomBattleMoves(4));
+  const [battleMoves] = React.useState<Move[]>(() => getRandomBattleMoves(4));
+  const [enemyBattleMoves] = React.useState<Move[]>(() => getRandomBattleMoves(4));
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white p-4 sm:p-8">
@@ -42,7 +43,7 @@ export default function BattleDemo() {
         </div>
 
         {/* Battle Arena with HP/Energy bars and AI opponent */}
-        <BattleArena availableMoves={battleMoves} />
+        <BattleArena availableMoves={battleMoves} enemyAvailableMoves={enemyBattleMoves} />
       </div>
     </div>
   );
