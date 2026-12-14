@@ -1,8 +1,10 @@
 /**
- * Hook for managing LIP token rewards from battle victories
+ * Browser-local demo reward ledger for battle victories.
+ *
+ * This hook does not mint or transfer LIP tokens. A real on-chain reward flow
+ * must be backed by a deployed claim contract and server-side eligibility checks.
  */
-
-import { useState, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface BattleReward {
   amount: number;
@@ -11,114 +13,151 @@ export interface BattleReward {
   timestamp: Date;
 }
 
-interface RewardRequirements {
-  minLevel: number;
-  cooldownMs: number;
-  baseReward: number;
+interface StoredReward {
+  amount: number;
+  timestamp: string;
 }
 
-const REWARD_REQUIREMENTS: RewardRequirements = {
+const STORAGE_KEY = "lipRewards";
+const REQUIREMENTS = {
   minLevel: 5,
-  cooldownMs: 3600000, // 1 hour cooldown
-  baseReward: 100, // 100 LIP tokens
+  cooldownMs: 60 * 60 * 1000,
+  baseReward: 100,
 };
 
+function readRewards(): StoredReward[] {
+  if (typeof window === "undefined") return [];
+
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+
+    return raw.filter((entry): entry is StoredReward => {
+      if (typeof entry !== "object" || entry === null) return false;
+      const candidate = entry as Partial<StoredReward>;
+      return (
+        typeof candidate.amount === "number" &&
+        Number.isFinite(candidate.amount) &&
+        candidate.amount > 0 &&
+        typeof candidate.timestamp === "string" &&
+        Number.isFinite(Date.parse(candidate.timestamp))
+      );
+    });
+  } catch {
+    return [];
+  }
+}
+
 export function useLIPRewards() {
-  const [lastRewardTime, setLastRewardTime] = useState<number>(0);
-  const [totalRewardsEarned, setTotalRewardsEarned] = useState<number>(0);
+  const [lastRewardTime, setLastRewardTime] = useState(0);
+  const [totalRewardsEarned, setTotalRewardsEarned] = useState(0);
+  const lastClaimRef = useRef(0);
+
+  const loadRewardsFromStorage = useCallback(() => {
+    const rewards = readRewards();
+    const lastTimestamp = rewards.reduce(
+      (latest, reward) => Math.max(latest, Date.parse(reward.timestamp)),
+      0
+    );
+    lastClaimRef.current = lastTimestamp;
+    setLastRewardTime(lastTimestamp);
+    setTotalRewardsEarned(
+      rewards.reduce((total, reward) => total + reward.amount, 0)
+    );
+  }, []);
+
+  useEffect(() => {
+    loadRewardsFromStorage();
+  }, [loadRewardsFromStorage]);
 
   const calculateReward = useCallback(
     (playerLevel: number, opponentLevel: number, isVictory: boolean): BattleReward => {
       const now = Date.now();
-      const timeSinceLastReward = now - lastRewardTime;
-
-      // Check eligibility
       if (!isVictory) {
         return {
           amount: 0,
           eligible: false,
-          reason: 'Only victories grant LIP rewards',
-          timestamp: new Date(),
+          reason: "Only victories grant demo points.",
+          timestamp: new Date(now),
         };
       }
-
-      if (playerLevel < REWARD_REQUIREMENTS.minLevel) {
+      if (playerLevel < REQUIREMENTS.minLevel) {
         return {
           amount: 0,
           eligible: false,
-          reason: `Minimum level ${REWARD_REQUIREMENTS.minLevel} required`,
-          timestamp: new Date(),
+          reason: `Minimum level ${REQUIREMENTS.minLevel} required.`,
+          timestamp: new Date(now),
         };
       }
 
-      if (timeSinceLastReward < REWARD_REQUIREMENTS.cooldownMs) {
-        const minutesRemaining = Math.ceil(
-          (REWARD_REQUIREMENTS.cooldownMs - timeSinceLastReward) / 60000
-        );
+      const mostRecent = Math.max(lastRewardTime, lastClaimRef.current);
+      const remaining = REQUIREMENTS.cooldownMs - (now - mostRecent);
+      if (mostRecent > 0 && remaining > 0) {
         return {
           amount: 0,
           eligible: false,
-          reason: `Cooldown active. Next reward in ${minutesRemaining}m`,
-          timestamp: new Date(),
+          reason: `Cooldown active. Next demo reward in ${Math.ceil(remaining / 60000)}m.`,
+          timestamp: new Date(now),
         };
       }
 
-      // Calculate reward amount based on level difference
       const levelDifference = Math.max(0, opponentLevel - playerLevel);
-      const multiplier = 1 + levelDifference * 0.1; // +10% per level difference
-      const rewardAmount = Math.floor(REWARD_REQUIREMENTS.baseReward * multiplier);
-
-      return {
-        amount: rewardAmount,
-        eligible: true,
-        timestamp: new Date(),
-      };
+      const amount = Math.floor(
+        REQUIREMENTS.baseReward * (1 + levelDifference * 0.1)
+      );
+      return { amount, eligible: true, timestamp: new Date(now) };
     },
     [lastRewardTime]
   );
 
-  const claimReward = useCallback(
-    (reward: BattleReward) => {
-      if (reward.eligible) {
-        setLastRewardTime(Date.now());
-        setTotalRewardsEarned((prev) => prev + reward.amount);
-
-        // Save to localStorage
-        const savedRewards = localStorage.getItem('lipRewards');
-        const rewardsData = savedRewards ? JSON.parse(savedRewards) : [];
-        rewardsData.push({
-          amount: reward.amount,
-          timestamp: reward.timestamp.toISOString(),
-        });
-        localStorage.setItem('lipRewards', JSON.stringify(rewardsData));
-
-        return true;
-      }
+  const claimReward = useCallback((reward: BattleReward): boolean => {
+    if (
+      !reward.eligible ||
+      !Number.isFinite(reward.amount) ||
+      reward.amount <= 0
+    ) {
       return false;
-    },
-    []
-  );
+    }
+
+    const now = Date.now();
+    const stored = readRewards();
+    const lastStoredTime = stored.reduce(
+      (latest, item) => Math.max(latest, Date.parse(item.timestamp)),
+      0
+    );
+    const mostRecent = Math.max(lastClaimRef.current, lastStoredTime);
+
+    // Re-check the cooldown at claim time to avoid a stale calculated reward.
+    if (mostRecent > 0 && now - mostRecent < REQUIREMENTS.cooldownMs) {
+      return false;
+    }
+
+    if (typeof window === "undefined") return false;
+
+    const amount = Math.floor(reward.amount);
+    const nextRewards = [
+      ...stored,
+      { amount, timestamp: new Date(now).toISOString() },
+    ];
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextRewards));
+    } catch {
+      return false;
+    }
+
+    lastClaimRef.current = now;
+    setLastRewardTime(now);
+    setTotalRewardsEarned((total) => total + amount);
+    return true;
+  }, []);
 
   const getTimeUntilNextReward = useCallback((): number => {
-    const timeSinceLastReward = Date.now() - lastRewardTime;
-    const timeRemaining = Math.max(0, REWARD_REQUIREMENTS.cooldownMs - timeSinceLastReward);
-    return Math.ceil(timeRemaining / 1000); // Return in seconds
+    const mostRecent = Math.max(lastRewardTime, lastClaimRef.current);
+    return Math.ceil(
+      Math.max(0, REQUIREMENTS.cooldownMs - (Date.now() - mostRecent)) / 1000
+    );
   }, [lastRewardTime]);
-
-  const loadRewardsFromStorage = useCallback(() => {
-    const savedRewards = localStorage.getItem('lipRewards');
-    if (savedRewards) {
-      const rewardsData = JSON.parse(savedRewards);
-      const total = rewardsData.reduce((sum: number, r: any) => sum + r.amount, 0);
-      setTotalRewardsEarned(total);
-
-      // Set last reward time from most recent reward
-      if (rewardsData.length > 0) {
-        const lastReward = rewardsData[rewardsData.length - 1];
-        setLastRewardTime(new Date(lastReward.timestamp).getTime());
-      }
-    }
-  }, []);
 
   return {
     calculateReward,
@@ -127,6 +166,6 @@ export function useLIPRewards() {
     loadRewardsFromStorage,
     totalRewardsEarned,
     lastRewardTime,
-    requirements: REWARD_REQUIREMENTS,
+    requirements: REQUIREMENTS,
   };
 }

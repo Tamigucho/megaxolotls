@@ -8,6 +8,7 @@ export const STRUGGLE_MOVE: Move = {
   id: 'struggle',
   name: 'Struggle',
   type: 'physical',
+    elementalType: 'normal',
   power: 50,
   accuracy: 100,
   pp: 999,
@@ -27,6 +28,7 @@ export const AXOLOTL_MOVES: Move[] = [
     id: 'bulletbol',
     name: 'Bulletbol',
     type: 'physical',
+    elementalType: 'normal',
     power: 40,
     accuracy: 100,
     pp: 2,
@@ -41,6 +43,7 @@ export const AXOLOTL_MOVES: Move[] = [
     id: 'water-pulse',
     name: 'Water Pulse',
     type: 'special',
+    elementalType: 'water',
     power: 60,
     accuracy: 100,
     pp: 3,
@@ -54,6 +57,7 @@ export const AXOLOTL_MOVES: Move[] = [
     id: 'toxic-spikes',
     name: 'Toxic Spikes',
     type: 'status',
+    elementalType: 'poison',
     power: 0,
     accuracy: 90,
     pp: 4,
@@ -67,6 +71,7 @@ export const AXOLOTL_MOVES: Move[] = [
     id: 'regenerate',
     name: 'Regenerate',
     type: 'status',
+    elementalType: 'normal',
     power: 0,
     accuracy: 100,
     pp: 2,
@@ -80,6 +85,7 @@ export const AXOLOTL_MOVES: Move[] = [
     id: 'gill-blast',
     name: 'Gill Blast',
     type: 'special',
+    elementalType: 'water',
     power: 75,
     accuracy: 95,
     pp: 2,
@@ -93,6 +99,7 @@ export const AXOLOTL_MOVES: Move[] = [
     id: 'aqua-jet',
     name: 'Aqua Jet',
     type: 'physical',
+    elementalType: 'water',
     power: 40,
     accuracy: 100,
     pp: 3,
@@ -106,6 +113,7 @@ export const AXOLOTL_MOVES: Move[] = [
     id: 'mud-bomb',
     name: 'Mud Bomb',
     type: 'special',
+    elementalType: 'ground',
     power: 65,
     accuracy: 85,
     pp: 2,
@@ -119,6 +127,7 @@ export const AXOLOTL_MOVES: Move[] = [
     id: 'hydro-cannon',
     name: 'Hydro Cannon',
     type: 'special',
+    elementalType: 'water',
     power: 150,
     accuracy: 90,
     pp: 1,
@@ -163,13 +172,21 @@ export const getMovesByLevel = (level: number): Move[] => {
  * Get available moves for battle
  * Filters out moves with 0 PP and adds Struggle if no moves available
  */
-export const getAvailableBattleMoves = (moves: Move[]): Move[] => {
-  const available = moves.filter((move) => move.currentPp > 0);
-  
-  // If no moves available, return only Struggle
-  if (available.length === 0) {
-    return [STRUGGLE_MOVE];
-  }
-  
-  return available;
+/**
+ * Return moves with PP remaining that fit the current energy budget.
+ * Struggle is the fallback when no regular move can be used this turn.
+ */
+export const getAvailableBattleMoves = (
+  moves: Move[],
+  availableEnergy: number = Number.POSITIVE_INFINITY
+): Move[] => {
+  const available = moves.filter(
+    (move) =>
+      move.currentPp > 0 &&
+      Number.isFinite(move.energyCost) &&
+      move.energyCost >= 0 &&
+      move.energyCost <= availableEnergy
+  );
+
+  return available.length > 0 ? available : [STRUGGLE_MOVE];
 };

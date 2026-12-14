@@ -1,6 +1,13 @@
-import { useState, useCallback } from 'react';
-import { Move } from '@shared/types';
-import { ElementalType, calculateFinalDamage, getTypeMatchupDescription } from '@/lib/elementalTypes';
+import { useCallback, useState } from "react";
+import type { Move } from "@shared/types";
+import type { ElementalType } from "@shared/elementalTypes";
+import {
+  calculateMoveDamage,
+  chooseAIMove,
+  consumeMovePp,
+  describeEffectiveness,
+  getUsableBattleMoves,
+} from "@/lib/battleEngine";
 
 export interface BattleState {
   playerHP: number;
@@ -8,146 +15,218 @@ export interface BattleState {
   playerMaxHP: number;
   playerMaxEnergy: number;
   playerType: ElementalType;
+  playerMoves: Move[];
   enemyHP: number;
   enemyEnergy: number;
   enemyMaxHP: number;
   enemyMaxEnergy: number;
   enemyType: ElementalType;
+  enemyMoves: Move[];
   selectedMove: Move | null;
   enemySelectedMove: Move | null;
+  lastPlayerDamage: number;
+  lastEnemyDamage: number;
+  lastPlayerRecoil: number;
+  lastEnemyRecoil: number;
   battleLog: string[];
   isPlayerTurn: boolean;
+  turnNumber: number;
   battleEnded: boolean;
-  winner: 'player' | 'enemy' | null | 'draw';
+  winner: "player" | "enemy" | "draw" | null;
 }
 
-const INITIAL_STATE: BattleState = {
-  playerHP: 100,
-  playerEnergy: 5,
-  playerMaxHP: 100,
-  playerMaxEnergy: 5,
-  playerType: 'Water',
-  enemyHP: 100,
-  enemyEnergy: 5,
-  enemyMaxHP: 100,
-  enemyMaxEnergy: 5,
-  enemyType: 'Fire',
-  selectedMove: null,
-  enemySelectedMove: null,
-  battleLog: ['Battle started!'],
-  isPlayerTurn: true,
-  battleEnded: false,
-  winner: null,
-};
+export interface BattleSetup {
+  playerMoves?: Move[];
+  enemyMoves?: Move[];
+  playerType?: ElementalType;
+  enemyType?: ElementalType;
+}
 
-export const useBattleLogic = (playerType: ElementalType = 'Water', enemyType: ElementalType = 'Fire') => {
-  const initialState = { ...INITIAL_STATE, playerType, enemyType };
-  const [state, setState] = useState<BattleState>(initialState);
+const MAX_HP = 100;
+const MAX_ENERGY = 5;
 
-  // AI chooses random move
-  const getAIMove = useCallback((availableMoves: Move[]): Move => {
-    return availableMoves[Math.floor(Math.random() * availableMoves.length)];
-  }, []);
+function cloneMoves(moves: Move[]): Move[] {
+  return moves.map((move) => ({
+    ...move,
+    currentPp: Math.max(0, Math.min(move.pp, move.currentPp ?? move.pp)),
+  }));
+}
 
-  // Select player move and trigger AI response
-  const selectMove = useCallback((move: Move, availableMoves: Move[]) => {
-    setState((prev) => {
-      // Check if player has enough energy
-      if (prev.playerEnergy < move.energyCost) {
+function createInitialState(setup: Required<BattleSetup>): BattleState {
+  return {
+    playerHP: MAX_HP,
+    playerEnergy: MAX_ENERGY,
+    playerMaxHP: MAX_HP,
+    playerMaxEnergy: MAX_ENERGY,
+    playerType: setup.playerType,
+    playerMoves: cloneMoves(setup.playerMoves),
+    enemyHP: MAX_HP,
+    enemyEnergy: MAX_ENERGY,
+    enemyMaxHP: MAX_HP,
+    enemyMaxEnergy: MAX_ENERGY,
+    enemyType: setup.enemyType,
+    enemyMoves: cloneMoves(setup.enemyMoves),
+    selectedMove: null,
+    enemySelectedMove: null,
+    lastPlayerDamage: 0,
+    lastEnemyDamage: 0,
+    lastPlayerRecoil: 0,
+    lastEnemyRecoil: 0,
+    battleLog: ["Battle started!"],
+    isPlayerTurn: true,
+    turnNumber: 0,
+    battleEnded: false,
+    winner: null,
+  };
+}
+
+export function useBattleLogic(setup: BattleSetup = {}) {
+  const playerMoves = setup.playerMoves ?? [];
+  const enemyMoves = setup.enemyMoves ?? playerMoves;
+  const playerType = setup.playerType ?? "water";
+  const enemyType = setup.enemyType ?? "fire";
+
+  const normalizedSetup: Required<BattleSetup> = {
+    playerMoves,
+    enemyMoves,
+    playerType,
+    enemyType,
+  };
+
+  const [state, setState] = useState<BattleState>(() =>
+    createInitialState(normalizedSetup)
+  );
+
+  const selectMove = useCallback((requestedMove: Move) => {
+    setState((previous) => {
+      if (
+        previous.battleEnded ||
+        previous.playerHP <= 0 ||
+        previous.enemyHP <= 0
+      ) {
+        return previous;
+      }
+
+      const playerMove = getUsableBattleMoves(
+        previous.playerMoves,
+        previous.playerEnergy
+      ).find((candidate) => candidate.id === requestedMove.id);
+
+      if (!playerMove) {
+        const reason =
+          requestedMove.currentPp <= 0
+            ? "has no PP left"
+            : "is unavailable with the current energy";
         return {
-          ...prev,
-          battleLog: [...prev.battleLog, `Not enough energy! Need ${move.energyCost}, have ${prev.playerEnergy}`],
+          ...previous,
+          battleLog: [
+            ...previous.battleLog,
+            `${requestedMove.name} ${reason}.`,
+          ],
         };
       }
 
-      // Get AI move
-      const aiMove = getAIMove(availableMoves);
-
-      // Calculate damage with type matching and STAB
-      const playerDamage = calculateFinalDamage(
-        move.damage,
-        prev.playerType,
-        prev.playerType,
-        prev.enemyType
+      const aiMove = chooseAIMove(previous.enemyMoves, previous.enemyEnergy);
+      const playerAttack = calculateMoveDamage(
+        playerMove,
+        previous.playerType,
+        previous.enemyType
       );
-      const aiDamage = calculateFinalDamage(
-        aiMove.damage,
-        prev.enemyType,
-        prev.enemyType,
-        prev.playerType
+      const enemyAttack = calculateMoveDamage(
+        aiMove,
+        previous.enemyType,
+        previous.playerType
       );
 
-      // Get type matchup descriptions
-      const playerTypeDesc = getTypeMatchupDescription(prev.playerType, prev.enemyType);
-      const enemyTypeDesc = getTypeMatchupDescription(prev.enemyType, prev.playerType);
+      const playerMovesAfterUse = consumeMovePp(previous.playerMoves, playerMove);
+      const enemyMovesAfterUse = consumeMovePp(previous.enemyMoves, aiMove);
 
-      // Apply damage
-      let newEnemyHP = prev.enemyHP - playerDamage;
-      let newPlayerHP = prev.playerHP - aiDamage;
+      // Struggle's existing move description promises 50% recoil.
+      const playerRecoil =
+        playerMove.id === "struggle" ? Math.ceil(playerAttack.damage * 0.5) : 0;
+      const enemyRecoil =
+        aiMove.id === "struggle" ? Math.ceil(enemyAttack.damage * 0.5) : 0;
 
-      // Clamp HP to 0
-      newEnemyHP = Math.max(0, newEnemyHP);
-      newPlayerHP = Math.max(0, newPlayerHP);
+      const newEnemyHP = Math.max(
+        0,
+        previous.enemyHP - playerAttack.damage - enemyRecoil
+      );
+      const newPlayerHP = Math.max(
+        0,
+        previous.playerHP - enemyAttack.damage - playerRecoil
+      );
 
-      // Update energy
-      const newPlayerEnergy = Math.max(0, prev.playerEnergy - move.energyCost);
-      const newEnemyEnergy = Math.max(0, prev.enemyEnergy - aiMove.energyCost);
+      const playerEnergy = Math.min(
+        previous.playerMaxEnergy,
+        Math.max(0, previous.playerEnergy - playerMove.energyCost) + 1
+      );
+      const enemyEnergy = Math.min(
+        previous.enemyMaxEnergy,
+        Math.max(0, previous.enemyEnergy - aiMove.energyCost) + 1
+      );
 
-      // Regenerate 1 energy per turn (max 5)
-      const playerEnergyRegen = Math.min(5, newPlayerEnergy + 1);
-      const enemyEnergyRegen = Math.min(5, newEnemyEnergy + 1);
+      const winner =
+        newEnemyHP <= 0 && newPlayerHP <= 0
+          ? "draw"
+          : newEnemyHP <= 0
+            ? "player"
+            : newPlayerHP <= 0
+              ? "enemy"
+              : null;
 
-      // Build battle log
-      const newLog = [
-        ...prev.battleLog,
-        `You used ${move.name}! Dealt ${playerDamage} damage! ${playerTypeDesc}`,
-        `Enemy used ${aiMove.name}! Dealt ${aiDamage} damage! ${enemyTypeDesc}`,
+      const battleLog = [
+        ...previous.battleLog,
+        `You used ${playerMove.name} (${playerAttack.attackType})! Dealt ${playerAttack.damage} damage. ${describeEffectiveness(playerAttack.effectiveness)}`,
+        `Enemy used ${aiMove.name} (${enemyAttack.attackType})! Dealt ${enemyAttack.damage} damage. ${describeEffectiveness(enemyAttack.effectiveness)}`,
       ];
 
-      // Check if battle ended
-      let battleEnded = false;
-      let winner: 'player' | 'enemy' | null = null;
-
-      // Check for draw first (both at 0 HP)
-      if (newEnemyHP <= 0 && newPlayerHP <= 0) {
-        battleEnded = true;
-        winner = null; // Draw
-        newLog.push('Draw! Both Axolotls fainted!');
-      } else if (newEnemyHP <= 0) {
-        battleEnded = true;
-        winner = 'player';
-        newLog.push('Victory! Enemy defeated!');
-      } else if (newPlayerHP <= 0) {
-        battleEnded = true;
-        winner = 'enemy';
-        newLog.push('Defeat! You were defeated!');
+      if (playerRecoil > 0) {
+        battleLog.push(`You took ${playerRecoil} recoil damage from Struggle.`);
       }
+      if (enemyRecoil > 0) {
+        battleLog.push(`Enemy took ${enemyRecoil} recoil damage from Struggle.`);
+      }
+      if (winner === "player") battleLog.push("Victory! Enemy defeated!");
+      if (winner === "enemy") battleLog.push("Defeat! You were defeated!");
+      if (winner === "draw") battleLog.push("Draw! Both Axolotls fainted!");
+
+      const consumedPlayerMove =
+        playerMovesAfterUse.find((move) => move.id === playerMove.id) ?? playerMove;
+      const consumedEnemyMove =
+        enemyMovesAfterUse.find((move) => move.id === aiMove.id) ?? aiMove;
 
       return {
-        ...prev,
+        ...previous,
         playerHP: newPlayerHP,
-        playerEnergy: playerEnergyRegen,
+        playerEnergy,
+        playerMoves: playerMovesAfterUse,
         enemyHP: newEnemyHP,
-        enemyEnergy: enemyEnergyRegen,
-        selectedMove: move,
-        enemySelectedMove: aiMove,
-        battleLog: newLog,
-        battleEnded,
+        enemyEnergy,
+        enemyMoves: enemyMovesAfterUse,
+        selectedMove: { ...consumedPlayerMove },
+        enemySelectedMove: { ...consumedEnemyMove },
+        lastPlayerDamage: playerAttack.damage,
+        lastEnemyDamage: enemyAttack.damage,
+        lastPlayerRecoil: playerRecoil,
+        lastEnemyRecoil: enemyRecoil,
+        battleLog,
+        turnNumber: previous.turnNumber + 1,
+        battleEnded: winner !== null,
         winner,
       };
     });
-  }, [getAIMove]);
+  }, []);
 
-  // Reset battle
   const resetBattle = useCallback(() => {
-    setState(initialState);
-  }, [initialState]);
+    setState(createInitialState(normalizedSetup));
+  }, [playerMoves, enemyMoves, playerType, enemyType]);
 
   return {
     state,
     selectMove,
     resetBattle,
+    availableMoves: getUsableBattleMoves(state.playerMoves, state.playerEnergy),
     playerType,
     enemyType,
   };
-};
+}

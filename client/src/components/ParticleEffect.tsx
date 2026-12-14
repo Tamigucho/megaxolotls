@@ -2,7 +2,7 @@
  * Particle Effect Component for Attack Animations
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ElementalType18, getTypeInfo } from "@/lib/elementalTypes18";
 
@@ -33,7 +33,12 @@ export const ParticleEffect: React.FC<ParticleEffectProps> = ({
   onComplete,
 }) => {
   const [particles, setParticles] = useState<Particle[]>([]);
+  const onCompleteRef = useRef(onComplete);
   const typeInfo = getTypeInfo(type);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     // Generate particles
@@ -54,11 +59,11 @@ export const ParticleEffect: React.FC<ParticleEffectProps> = ({
     // Cleanup timer
     const timer = setTimeout(() => {
       setParticles([]);
-      onComplete?.();
+      onCompleteRef.current?.();
     }, duration);
 
     return () => clearTimeout(timer);
-  }, [type, x, y, count, duration, onComplete]);
+  }, [type, x, y, count, duration]);
 
   const particleColor = typeInfo.hex;
 
@@ -107,12 +112,14 @@ export const DamagePopup: React.FC<DamagePopupProps> = ({
   color,
   onComplete,
 }) => {
+  const onCompleteRef = useRef(onComplete);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      onComplete?.();
-    }, 1500);
-    return () => clearTimeout(timer);
+    onCompleteRef.current = onComplete;
   }, [onComplete]);
+  useEffect(() => {
+    const timer = setTimeout(() => onCompleteRef.current?.(), 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <motion.div
@@ -148,12 +155,14 @@ export const ImpactEffect: React.FC<ImpactEffectProps> = ({
   type = "hit",
   onComplete,
 }) => {
+  const onCompleteRef = useRef(onComplete);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      onComplete?.();
-    }, 600);
-    return () => clearTimeout(timer);
+    onCompleteRef.current = onComplete;
   }, [onComplete]);
+  useEffect(() => {
+    const timer = setTimeout(() => onCompleteRef.current?.(), 600);
+    return () => clearTimeout(timer);
+  }, []);
 
   const colors = {
     hit: "#ef4444",
