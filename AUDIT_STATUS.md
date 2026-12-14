@@ -46,3 +46,11 @@ always injected Struggle, even when the requested level had no learned moves, an
 made the high-level catalogue larger than `AXOLOTL_MOVES`. The fallback now lives only
 in `getAvailableBattleMoves`, where it belongs. The catalogue function returns learned
 moves only, matching its name and its existing tests.
+
+
+## CI result
+
+GitHub Actions run [#49240586473](https://github.com/Tamigucho/megaxolotls/actions/runs/49240586473)
+passed on commit `f8c4e23a724109f44ad67b2ad6e3adadabbe24db`:
+`pnpm check`, `pnpm test` (94 tests), and `pnpm build` all succeeded.
+The commands were executed by GitHub Actions; this tool session did not run them locally.
