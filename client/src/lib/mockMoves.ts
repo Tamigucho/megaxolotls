@@ -8,7 +8,7 @@ export const STRUGGLE_MOVE: Move = {
   id: 'struggle',
   name: 'Struggle',
   type: 'physical',
-    elementalType: 'normal',
+  elementalType: 'normal',
   power: 50,
   accuracy: 100,
   pp: 999,

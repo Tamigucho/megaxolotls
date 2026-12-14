@@ -1,3 +1,5 @@
+import type { ElementalType } from "@shared/elementalTypes";
+
 /**
  * Elemental type system for Megaxolotls/Petmals.
  *
@@ -10,8 +12,6 @@ export type ElementalCategory = "pokemon" | "custom";
 /**
  * Base Pokémon 18 + custom Petmals additions + legacy aliases.
  */
-import type { ElementalType } from "@shared/elementalTypes";
-
 /** Backwards-compatible client alias for the shared type contract. */
 export type ElementalType18 = ElementalType;
 

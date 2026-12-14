@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Move } from "@shared/types";
+import type { Move } from "@shared/types";
 import { useBattleLogic } from "@/hooks/useBattleLogic";
 import { MoveCardDetail } from "./MoveCardDetail";
 import { DamagePopup, ImpactEffect, ParticleEffect } from "./ParticleEffect";
-import { ElementalType18, getTypeInfo } from "@/lib/elementalTypes18";
+import { getTypeInfo } from "@/lib/elementalTypes18";
+import type { ElementalType18 } from "@/lib/elementalTypes18";
 import { useLIPRewards } from "@/hooks/useLIPRewards";
 
 interface BattleArenaProps {
@@ -370,23 +371,23 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         {/* Move Selection */}
         {!state.battleEnded && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {usablePlayerMoves.map(move => {
+            {usablePlayerMoves.map((move) => {
               const moveTypeInfo = getTypeInfo(move.elementalType ?? "normal");
               return (
-              <div key={move.id} className="relative">
-                <motion.button
-                  onClick={() => handleMoveClick(move)}
-                  disabled={state.playerEnergy < move.energyCost || move.currentPp <= 0}
-                  className="w-full p-3 rounded border border-neon-cyan/30 bg-black/40 hover:border-neon-pink/50 hover:bg-black/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
+                <div key={move.id} className="relative">
+                  <motion.button
+                    onClick={() => handleMoveClick(move)}
+                    disabled={state.playerEnergy < move.energyCost || move.currentPp <= 0}
+                    className="w-full p-3 rounded border border-neon-cyan/30 bg-black/40 hover:border-neon-pink/50 hover:bg-black/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
                   <div className="text-sm font-bold text-neon-cyan mb-1">
                     {move.name}
                   </div>
-                  <div className="text-xs text-gray-300 mb-1">
-{moveTypeInfo.emoji} {moveTypeInfo.name}
-                  </div>
+                    <div className="text-xs text-gray-300 mb-1">
+                      {moveTypeInfo.emoji} {moveTypeInfo.name}
+                    </div>
                   <div className="text-xs text-gray-400">
                     DMG: {move.damage}
                   </div>
@@ -396,14 +397,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   <div className="text-xs text-gray-400">
                     PP: {move.currentPp}/{move.pp}
                   </div>
-                </motion.button>
-                <button
-                  onClick={() => setSelectedMoveDetail(move)}
-                  className="absolute top-1 right-1 w-5 h-5 bg-neon-cyan/20 hover:bg-neon-cyan/40 rounded text-xs text-neon-cyan font-bold transition-all"
-                >
-                  ?
-                </button>
-              </div>
+                  </motion.button>
+                  <button
+                    onClick={() => setSelectedMoveDetail(move)}
+                    className="absolute top-1 right-1 w-5 h-5 bg-neon-cyan/20 hover:bg-neon-cyan/40 rounded text-xs text-neon-cyan font-bold transition-all"
+                  >
+                    ?
+                  </button>
+                </div>
               );
             })}
           </div>
