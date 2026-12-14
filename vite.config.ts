@@ -150,10 +150,20 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector()];
+const createPlugins = (isPagesBuild: boolean) => [
+  react(),
+  tailwindcss(),
+  jsxLocPlugin(),
+  // The static showcase must not inject Manus runtime or dev-only collectors.
+  ...(isPagesBuild ? [] : [vitePluginManusRuntime(), vitePluginManusDebugCollector()]),
+];
 
-export default defineConfig({
-  plugins,
+export default defineConfig(({ mode }) => {
+  const isPagesBuild = mode === "pages";
+  return {
+  // GitHub project pages are served from /<repository>/.
+  base: isPagesBuild ? "/megaxolotls/" : "/",
+  plugins: createPlugins(isPagesBuild),
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
@@ -167,6 +177,16 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // Pages uses a backend-free entry point but still emits index.html.
+    ...(isPagesBuild
+      ? {
+          rollupOptions: {
+            input: {
+              index: path.resolve(import.meta.dirname, "client", "pages.html"),
+            },
+          },
+        }
+      : {}),
   },
   server: {
     host: true,
@@ -184,4 +204,5 @@ export default defineConfig({
       deny: ["**/.*"],
     },
   },
+};
 });

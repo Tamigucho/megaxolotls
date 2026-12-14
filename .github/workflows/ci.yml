@@ -40,3 +40,6 @@ jobs:
 
       - name: Production build
         run: pnpm build
+
+      - name: GitHub Pages static build
+        run: pnpm build:pages
