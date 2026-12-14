@@ -1,144 +1,87 @@
 /**
- * Sistema de Tipos Elementares para Axolotls
- * Baseado em Pokémon-style type matching
+ * @deprecated Import the shared type contract and elementalTypes18 module instead.
+ * This adapter deliberately delegates to the canonical 27-type matrix so older
+ * component imports cannot silently fall back to the obsolete six-type rules.
  */
+import {
+  ELEMENTAL_TYPES_18,
+  getTypeEffectiveness,
+} from "@/lib/elementalTypes18";
+import type { ElementalType18 } from "@/lib/elementalTypes18";
+import { ELEMENTAL_TYPE_IDS } from "@shared/elementalTypes";
 
-export type ElementalType = 'Water' | 'Fire' | 'Grass' | 'Electric' | 'Psychic' | 'Dark';
+export type ElementalType = ElementalType18;
 
 export interface TypeMatchup {
-  superEffective: ElementalType[]; // 2x damage
-  notVeryEffective: ElementalType[]; // 0.5x damage
-  neutral: ElementalType[]; // 1x damage
+  superEffective: ElementalType[];
+  notVeryEffective: ElementalType[];
+  neutral: ElementalType[];
 }
 
-/**
- * Tabela de type match-ups
- * Define qual tipo é super efetivo contra qual
- */
-export const TYPE_MATCHUPS: Record<ElementalType, TypeMatchup> = {
-  Water: {
-    superEffective: ['Fire', 'Electric'],
-    notVeryEffective: ['Water', 'Grass'],
-    neutral: ['Psychic', 'Dark'],
-  },
-  Fire: {
-    superEffective: ['Grass', 'Electric'],
-    notVeryEffective: ['Fire', 'Water'],
-    neutral: ['Psychic', 'Dark'],
-  },
-  Grass: {
-    superEffective: ['Water', 'Electric'],
-    notVeryEffective: ['Grass', 'Fire'],
-    neutral: ['Psychic', 'Dark'],
-  },
-  Electric: {
-    superEffective: ['Water', 'Grass'],
-    notVeryEffective: ['Electric', 'Fire'],
-    neutral: ['Psychic', 'Dark'],
-  },
-  Psychic: {
-    superEffective: ['Dark', 'Fire'],
-    notVeryEffective: ['Psychic', 'Water'],
-    neutral: ['Grass', 'Electric'],
-  },
-  Dark: {
-    superEffective: ['Psychic', 'Grass'],
-    notVeryEffective: ['Dark', 'Electric'],
-    neutral: ['Water', 'Fire'],
-  },
-};
+export const TYPE_MATCHUPS = Object.fromEntries(
+  ELEMENTAL_TYPE_IDS.map((attackType) => [
+    attackType,
+    {
+      superEffective: ELEMENTAL_TYPE_IDS.filter(
+        (defendType) => getTypeEffectiveness(attackType, defendType) > 1
+      ),
+      notVeryEffective: ELEMENTAL_TYPE_IDS.filter(
+        (defendType) => {
+          const multiplier = getTypeEffectiveness(attackType, defendType);
+          return multiplier > 0 && multiplier < 1;
+        }
+      ),
+      neutral: ELEMENTAL_TYPE_IDS.filter(
+        (defendType) => getTypeEffectiveness(attackType, defendType) === 1
+      ),
+    },
+  ])
+) as Record<ElementalType, TypeMatchup>;
 
-/**
- * Calcula o multiplicador de dano baseado no type matching
- * @param attackType - Tipo do ataque
- * @param defendType - Tipo do defensor
- * @returns Multiplicador de dano (0.5, 1, 2)
- */
-export function calculateTypeEffectiveness(attackType: ElementalType, defendType: ElementalType): number {
-  const matchup = TYPE_MATCHUPS[attackType];
-
-  if (matchup.superEffective.includes(defendType)) {
-    return 2; // Super efetivo = 2x damage
-  }
-
-  if (matchup.notVeryEffective.includes(defendType)) {
-    return 0.5; // Não muito efetivo = 0.5x damage
-  }
-
-  return 1; // Neutro = 1x damage
+export function calculateTypeEffectiveness(
+  attackType: ElementalType,
+  defendType: ElementalType
+): number {
+  return getTypeEffectiveness(attackType, defendType);
 }
 
-/**
- * Calcula o bônus STAB (Same Type Attack Bonus)
- * Se o Axolotl tem o mesmo tipo do ataque, recebe 1.5x de bônus
- * @param axolotlType - Tipo do Axolotl
- * @param attackType - Tipo do ataque
- * @returns Multiplicador STAB (1 ou 1.5)
- */
-export function calculateSTAB(axolotlType: ElementalType, attackType: ElementalType): number {
+export function calculateSTAB(
+  axolotlType: ElementalType,
+  attackType: ElementalType
+): number {
   return axolotlType === attackType ? 1.5 : 1;
 }
 
-/**
- * Calcula o dano final considerando type matching e STAB
- * @param baseDamage - Dano base do ataque
- * @param attackerType - Tipo do atacante
- * @param attackType - Tipo do ataque
- * @param defenderType - Tipo do defensor
- * @returns Dano final
- */
 export function calculateFinalDamage(
   baseDamage: number,
   attackerType: ElementalType,
   attackType: ElementalType,
   defenderType: ElementalType
 ): number {
-  const typeEffectiveness = calculateTypeEffectiveness(attackType, defenderType);
-  const stab = calculateSTAB(attackerType, attackType);
-
-  // Adiciona variação aleatória (±10%)
-  const variance = 0.9 + Math.random() * 0.2;
-
-  return Math.round(baseDamage * typeEffectiveness * stab * variance);
+  const damage =
+    baseDamage *
+    calculateTypeEffectiveness(attackType, defenderType) *
+    calculateSTAB(attackerType, attackType);
+  return Math.max(0, Math.round(damage));
 }
 
-/**
- * Retorna descrição do type matching para UI
- */
-export function getTypeMatchupDescription(attackType: ElementalType, defendType: ElementalType): string {
-  const effectiveness = calculateTypeEffectiveness(attackType, defendType);
-
-  if (effectiveness === 2) {
-    return '💥 Super Effective!';
-  }
-
-  if (effectiveness === 0.5) {
-    return '🛡️ Not Very Effective';
-  }
-
-  return '⚔️ Neutral';
+export function getTypeMatchupDescription(
+  attackType: ElementalType,
+  defendType: ElementalType
+): string {
+  const multiplier = calculateTypeEffectiveness(attackType, defendType);
+  if (multiplier === 0) return "No effect.";
+  if (multiplier > 1) return "💥 Super Effective!";
+  if (multiplier < 1) return "🛡️ Not Very Effective";
+  return "⚔️ Neutral";
 }
 
-/**
- * Emojis para cada tipo
- */
-export const TYPE_EMOJIS: Record<ElementalType, string> = {
-  Water: '💧',
-  Fire: '🔥',
-  Grass: '🌿',
-  Electric: '⚡',
-  Psychic: '🧠',
-  Dark: '🌑',
-};
+export const TYPE_EMOJIS: Record<ElementalType, string> =
+  Object.fromEntries(
+    ELEMENTAL_TYPE_IDS.map((type) => [type, ELEMENTAL_TYPES_18[type].emoji])
+  ) as Record<ElementalType, string>;
 
-/**
- * Cores para cada tipo
- */
-export const TYPE_COLORS: Record<ElementalType, string> = {
-  Water: 'from-blue-500 to-cyan-500',
-  Fire: 'from-red-500 to-orange-500',
-  Grass: 'from-green-500 to-lime-500',
-  Electric: 'from-yellow-500 to-amber-500',
-  Psychic: 'from-purple-500 to-pink-500',
-  Dark: 'from-slate-700 to-slate-900',
-};
+export const TYPE_COLORS: Record<ElementalType, string> =
+  Object.fromEntries(
+    ELEMENTAL_TYPE_IDS.map((type) => [type, ELEMENTAL_TYPES_18[type].bgColor])
+  ) as Record<ElementalType, string>;

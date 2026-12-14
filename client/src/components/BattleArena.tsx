@@ -38,7 +38,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     playerType,
     enemyType,
   });
-  const { calculateReward, claimReward, totalRewardsEarned } = useLIPRewards();
+  const {
+    calculateReward,
+    claimReward,
+    getTimeUntilNextReward,
+    totalRewardsEarned,
+  } = useLIPRewards();
   const [rewardMessage, setRewardMessage] = useState<string | null>(null);
   const [selectedMoveDetail, setSelectedMoveDetail] = useState<Move | null>(
     null
@@ -388,15 +393,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     <div className="text-xs text-gray-300 mb-1">
                       {moveTypeInfo.emoji} {moveTypeInfo.name}
                     </div>
-                  <div className="text-xs text-gray-400">
-                    DMG: {move.damage}
-                  </div>
-                  <div className="text-xs text-neon-pink">
-                    Cost: {move.energyCost} energy
-                  </div>
-                  <div className="text-xs text-gray-400">
-                    PP: {move.currentPp}/{move.pp}
-                  </div>
+                    <div className="text-xs text-gray-400">
+                      DMG: {move.damage}
+                    </div>
+                    <div className="text-xs text-neon-pink">
+                      Cost: {move.energyCost} energy
+                    </div>
+                    <div className="text-xs text-gray-400">
+                      PP: {move.currentPp}/{move.pp}
+                    </div>
                   </motion.button>
                   <button
                     onClick={() => setSelectedMoveDetail(move)}
@@ -445,6 +450,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 <p>{rewardMessage}</p>
                 <p className="mt-1 text-xs text-gray-400">Demo points are stored only in this browser. They are not on-chain LIP tokens.</p>
                 <p className="mt-1 text-xs text-gray-400">Local demo balance: {totalRewardsEarned} points.</p>
+                <p className="mt-1 text-xs text-gray-400">
+                  Next demo reward: {getTimeUntilNextReward() === 0
+                    ? "available now"
+                    : `${Math.ceil(getTimeUntilNextReward() / 60)} minutes`}
+                </p>
               </div>
             )}
             <button

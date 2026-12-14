@@ -29,6 +29,7 @@ function makeMove(overrides: Partial<Move> = {}): Move {
 
 describe("elemental type registry", () => {
   it("keeps metadata and every matchup row aligned with the shared 27-type contract", () => {
+    expect(ELEMENTAL_TYPE_IDS).toHaveLength(27);
     expect(Object.keys(ELEMENTAL_TYPES_18).sort()).toEqual([...ELEMENTAL_TYPE_IDS].sort());
     expect(Object.keys(TYPE_MATCHUPS_18).sort()).toEqual([...ELEMENTAL_TYPE_IDS].sort());
 
