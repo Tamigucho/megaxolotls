@@ -156,16 +156,13 @@ export const getRandomBattleMoves = (count: number = 4): Move[] => {
 };
 
 /**
- * Get moves by level
- * Always includes Struggle as fallback
+ * Return only moves learned at or before the requested level.
+ * Battle fallback selection belongs to getAvailableBattleMoves, not this catalogue query.
  */
 export const getMovesByLevel = (level: number): Move[] => {
-  const moves = AXOLOTL_MOVES.filter((move) => (move.learnedAtLevel ?? 1) <= level);
-  // Always include Struggle
-  if (!moves.find((m) => m.id === 'struggle')) {
-    moves.push(STRUGGLE_MOVE);
-  }
-  return moves;
+  return AXOLOTL_MOVES.filter(
+    (move) => (move.learnedAtLevel ?? 1) <= level
+  );
 };
 
 /**

@@ -37,3 +37,12 @@ a wallet balance, transferable asset, or token mint.
 The GitHub API was used to prepare this patch because this execution environment could not
 clone the repository. Local dependency installation, `pnpm check`, `pnpm test` and
 `pnpm build` were therefore not executed in this session. CI must pass before merging.
+
+
+## Additional regression discovered by enabling client tests
+
+The newly enabled client test suite exposed an older catalogue bug: `getMovesByLevel`
+always injected Struggle, even when the requested level had no learned moves, and also
+made the high-level catalogue larger than `AXOLOTL_MOVES`. The fallback now lives only
+in `getAvailableBattleMoves`, where it belongs. The catalogue function returns learned
+moves only, matching its name and its existing tests.
