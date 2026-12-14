@@ -1,18 +1,36 @@
 # MegaXolotls
 
-MegaXolotls is styled with a **mobile-app-first** direction (rounded phone shell, playful palette, mascot art, and pocket-game UI patterns).
+MegaXolotls is styled with a **mobile-app-first** direction: a rounded phone shell, playful palette, axolotl artwork, and pocket-game UI patterns.
 
 ## Screenshot Gallery
 
-| Page | Preview | Notes |
-|---|---|---|
-| Home (`/`) | ![Home mobile screenshot](browser:/tmp/codex_browser_invocations/c5765a50fab79b1c/artifacts/home-mobile-updated.png) | App-like landing flow with axolotl hero art and wallet/install fallback UX. |
-| Demo Hub (`/demo-hub`) | ![Demo hub mobile screenshot](browser:/tmp/codex_browser_invocations/c5765a50fab79b1c/artifacts/demo-landscape-updated.png) | Landscape-first layout with orientation enforcement on mobile. |
-| Pets (`/pets`) | ![Pets mobile screenshot](browser:/tmp/codex_browser_invocations/c5765a50fab79b1c/artifacts/pets-mobile-updated.png) | Core pet page captured in mobile viewport as a key gameplay screen. |
+The original screenshots previously referenced here lived in a temporary browser artifact directory and were not committed to the repository. GitHub cannot render those temporary paths. The screen captures must be re-exported and committed under `docs/screenshots/` before they can be displayed. No substitute artwork is presented as an application screenshot.
 
-## Git LFS
+Available project artwork:
 
-Repository image assets are configured for Git LFS tracking via `.gitattributes`.
+<p align="center">
+  <img src="client/public/images/axolotl-hero.svg" alt="MegaXolotls axolotl hero artwork" width="320">
+</p>
+
+When the captures are restored, keep each image in its own section rather than squeezing wide images into a Markdown table:
+
+- `docs/screenshots/home-mobile.png`
+- `docs/screenshots/demo-hub-mobile.png`
+- `docs/screenshots/pets-mobile.png`
+
+## Hosting
+
+- **Full application:** requires the Express server, tRPC API, OAuth callback, and configured backend services.
+- **GitHub Pages:** hosts a separate static showcase build. It does not run Express and does not provide authenticated or server-backed features.
+
+Build the Pages preview locally:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build:pages
+```
+
+The static site is generated in `dist/public/`.
 
 ## Expo-ready shell
 

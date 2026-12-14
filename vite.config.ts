@@ -152,7 +152,11 @@ function vitePluginManusDebugCollector(): Plugin {
 
 const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector()];
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const isPagesBuild = mode === "pages";
+  return {
+  // GitHub project pages are served from /<repository>/.
+  base: isPagesBuild ? "/megaxolotls/" : "/",
   plugins,
   resolve: {
     alias: {
@@ -167,6 +171,16 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // Pages uses a backend-free entry point but still emits index.html.
+    ...(isPagesBuild
+      ? {
+          rollupOptions: {
+            input: {
+              index: path.resolve(import.meta.dirname, "client", "pages.html"),
+            },
+          },
+        }
+      : {}),
   },
   server: {
     host: true,
@@ -184,4 +198,5 @@ export default defineConfig({
       deny: ["**/.*"],
     },
   },
+};
 });
